@@ -1,0 +1,66 @@
+name: Daily search
+
+on:
+  schedule:
+    - cron: "0 11 * * *"   # every day at 11:00 UTC (5-6 am US Central)
+  workflow_dispatch:        # "Run workflow" button for a search now
+  push:
+    branches: [main]        # re-publish the site after any change
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-search
+  cancel-in-progress: false
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Search ClinicalTrials.gov, PubMed and Europe PMC
+        if: github.event_name != 'push'
+        run: |
+          cp site/trials.json "$RUNNER_TEMP/previous_trials.json"
+          python search.py
+
+      - name: Email the team about new studies
+        if: github.event_name != 'push'
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: python notify.py "$RUNNER_TEMP/previous_trials.json" site/trials.json
+
+      - name: Save today's results to the repository
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "impact-fim-bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add site state
+          git diff --cached --quiet || git commit -m "Daily search $(date -u +%F)"
+          git push
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

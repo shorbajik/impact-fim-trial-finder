@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMPACT-FIM Trial Finder</title>
+<meta name="claude:search" content="A working screening and data-extraction dashboard for Food is Medicine clinical trials found on ClinicalTrials.gov. The team reviews each trial's AI screening decision, tracks PI invitations, runs AI extraction of study design variables from registry records and papers, edits and approves entries, and exports them as CSV. Deep blue header band with a pipeline funnel, white panels and magenta highlights; similar to a systematic review screening tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#fff,#0f1b3d);--ink:light-dark(#0b1f4b,#e8edf8);--mute:light-dark(#55627f,#9fb0d4);
+--line:light-dark(#d9dfeb,#22325e);--band:#0b1f4b;--acc:#e0115f;--acc2:light-dark(#fde7ef,#3a0f26);
+--yes:light-dark(#0b7a43,#4cd89a);--yesb:light-dark(#e3f5ec,#0d3324);--look:light-dark(#9a5b00,#ffc062);--lookb:light-dark(#fff3dc,#3a2a0b);
+--no:light-dark(#6b7280,#a3aec4);--nob:light-dark(#eef0f3,#1b2747)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+a{color:inherit}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:10px 16px;min-height:44px;background:var(--acc);color:#fff;font-weight:700}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input,textarea{background:var(--panel);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:#fff;padding:28px 0 0}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:#c9d4ee;max-width:70ch}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.acct{display:flex;align-items:center;gap:10px;background:#16306b;border-radius:99px;padding:6px 14px 6px 6px;font-size:14px;color:#fff}
+.acct .av{width:32px;height:32px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-weight:700}
+.acct .role{color:#c9d4ee}
+.ro .wr{display:none!important}
+.dl{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0 16px}
+.dl>div{padding:8px 0;border-top:1px solid var(--line)}
+@media(max-width:600px){.dl{grid-template-columns:1fr}.dl>div:nth-child(odd){border-top:1px solid var(--line);padding-bottom:0;font-weight:700}.dl>div:nth-child(even){border-top:0}}
+.crit{display:grid;gap:14px}
+.crit h3{font-size:16px;margin:0 0 8px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 14px}
+.cgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.cgrid select{color:var(--ink);font-weight:400}
+.cgrid select.on{border-color:var(--acc)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--acc2)}
+.funnel{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:24px 0 0;align-items:end}
+.fstep{display:flex;flex-direction:column;gap:6px}
+.fbar{background:#2b4a8f;border-radius:6px 6px 0 0;min-height:6px;transition:height .4s}
+.fstep.hot .fbar{background:var(--acc)}
+.fnum{font:700 clamp(22px,3.4vw,34px)/1 "Red Hat Display",sans-serif}
+.flab{font-size:13px;color:#c9d4ee;line-height:1.25}
+nav{display:flex;gap:4px;margin-top:22px;flex-wrap:wrap}
+nav a{padding:12px 18px;text-decoration:none;color:#c9d4ee;font-weight:700;border-radius:10px 10px 0 0}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{padding:22px 0 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar>*{flex:0 1 auto}.bar .grow{flex:1 1 220px}
+.note{color:var(--mute);font-size:14px}
+.status{padding:10px 14px;border-radius:10px;background:var(--acc2);margin-bottom:14px;display:none}
+.status.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:16px}
+@media(max-width:760px){.row{grid-template-columns:1fr}.funnel{grid-template-columns:repeat(4,minmax(0,1fr))}.funnel .fstep:nth-child(n+5){display:none}}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin-top:4px}
+.ttl{font-weight:700;font-size:17px;line-height:1.3}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--nob);color:var(--no)}
+.chip.Yes{background:var(--yesb);color:var(--yes)}.chip.Look{background:var(--lookb);color:var(--look)}
+.chip.new{background:var(--acc);color:#fff}.chip.cat{background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:500}
+.why{margin:8px 0 0;font-size:15px}
+.ctrl{display:flex;flex-direction:column;gap:8px}
+.ctrl label{font-size:13px;color:var(--mute);font-weight:700}
+details{margin-top:8px}summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mute);min-height:32px}
+.kv{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 12px;font-size:14px;margin-top:8px}
+.kv b{color:var(--mute);font-weight:700}
+.pre{white-space:pre-wrap;max-height:260px;overflow:auto;font-size:13px;background:var(--bg);padding:10px;border-radius:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.pick{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto}
+.pick button{background:var(--panel);color:var(--ink);border:1.5px solid var(--line);text-align:left;font-weight:500;display:block;width:100%}
+.pick button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+.sec{margin:18px 0 8px;font-size:20px}
+.fld{display:grid;grid-template-columns:200px minmax(0,1fr);gap:6px 14px;padding:10px 0;border-top:1px solid var(--line)}
+@media(max-width:600px){.fld{grid-template-columns:1fr}}
+.fld .lab{font-weight:700;font-size:15px}.fld .lab small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.ev{font-size:13px;color:var(--mute);margin-top:4px}
+.ev q{color:var(--ink)}
+.flag{color:var(--acc);font-weight:700;font-size:13px}
+.conf-low{border-color:var(--acc)}
+.edited{font-size:12px;color:var(--yes);font-weight:700}
+.sheet{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.sheet table{font-size:13px;width:max-content;min-width:100%}
+.sheet th{position:sticky;top:0;background:var(--bg);z-index:1;white-space:nowrap}
+.sheet td{max-width:280px;min-width:70px}
+.sheet td.long{min-width:220px}
+.sheet th:first-child,.sheet td:first-child{position:sticky;left:0;background:var(--panel);z-index:2;min-width:150px}
+.sheet th:first-child{z-index:3;background:var(--bg)}
+.sheet button{min-height:30px;padding:3px 10px;font-size:13px}
+.sheet button.danger,button.danger{background:var(--acc);color:#fff;border-color:var(--acc)}
+.empty{padding:40px 10px;text-align:center;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--acc);width:0}
+@media(prefers-reduced-motion:reduce){.fbar{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top"><h1>IMPACT-FIM Trial Finder</h1><div class="acct" id="acct">Checking sign-in…</div></div>
+  <p id="sub">Food is Medicine trials from ClinicalTrials.gov, screened and extracted with AI, checked by the team.</p>
+  <div class="funnel" id="funnel"></div>
+  <nav id="nav">
+   <a href="#find">Find trials</a><a href="#extract">Extract data</a><a href="#data">Extracted data</a><a href="#export">Shared sheet</a><a href="#about">How it works</a>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+ <div class="status" id="status" role="status"></div>
+
+ <section id="v-find">
+  <div class="card crit">
+   <div class="crow">
+    <h3>Inclusion criteria</h3>
+    <div class="cgrid">
+     <label>Population<select data-c="pop"><option value="">Any</option><option value="cm">Cardiometabolic condition</option><option value="preg">Pregnant or postpartum</option><option value="fi">Food insecurity</option><option value="impact">Any IMPACT-FIM population</option></select></label>
+     <label>Intervention<select data-c="int"><option value="">Any FIM intervention</option><option value="mtm">Medically tailored / delivered meals</option><option value="mtg">Medically tailored groceries / food boxes</option><option value="prx">Produce prescription / vouchers / incentives</option><option value="pharm">Food pharmacy</option><option value="cul">Culinary medicine / teaching kitchen</option></select></label>
+     <label>Design<select data-c="design"><option value="">Any interventional</option><option value="rct">Randomised</option><option value="nonrand">Non-randomised controlled</option><option value="single">Single group (pre-post)</option><option value="exp">Experimental or quasi-experimental</option></select></label>
+     <label>Participants<select data-c="minn"><option value="0">Any size</option><option value="50">50 or more</option><option value="100">100 or more</option><option value="200">200 or more</option><option value="500">500 or more</option></select></label>
+     <label>Age<select data-c="age"><option value="adult">Includes adults (18+)</option><option value="">Any</option></select></label>
+     <label>Status<select data-c="status"><option value="">Any</option><option value="open">Recruiting or not yet recruiting</option><option value="active">Ongoing (any)</option><option value="done">Completed</option><option value="results">Completed with results or papers</option></select></label>
+     <label>First posted<select data-c="posted"><option value="">Any time</option><option value="3">Last 3 months</option><option value="12">Last 12 months</option><option value="36">Last 3 years</option></select></label>
+     <label>Country<select data-c="country"><option value="">Any</option><option value="us">United States</option><option value="nonus">Outside the United States</option></select></label>
+    </div>
+   </div>
+   <div class="crow">
+    <h3>Exclusion criteria</h3>
+    <div class="cgrid">
+     <label>Education or cooking only<select data-c="xedu"><option value="1">Exclude</option><option value="">Keep</option></select></label>
+     <label>Cost or attitudes only<select data-c="xcost"><option value="1">Exclude</option><option value="">Keep</option></select></label>
+     <label>Terminated or withdrawn<select data-c="xterm"><option value="">Keep</option><option value="1">Exclude</option></select></label>
+     <label>AI screened as No<select data-c="xno"><option value="">Keep</option><option value="1">Exclude</option></select></label>
+    </div>
+   </div>
+   <div class="bar" style="margin:6px 0 0"><button class="ghost" id="critReset">Reset to IMPACT-FIM criteria</button><span class="note" id="sizeNote"></span></div>
+  </div>
+  <div class="bar">
+   <input class="grow" id="q" type="search" placeholder="Search title, NCT ID, condition, sponsor">
+   <select id="flt" aria-label="Review status">
+    <option value="all">All matching trials</option>
+    <option value="new">New this run</option>
+    <option value="unscreened">Not yet screened by AI</option>
+    <option value="Yes">AI or team: Yes</option>
+    <option value="Needs a look">AI or team: Needs a look</option>
+    <option value="No">AI or team: No</option>
+    <option value="agreed">PI agreed</option>
+    <option value="extracted">Extracted</option>
+   </select>
+   <button id="screenBtn" class="wr">Screen next 15 with Claude</button>
+  </div>
+  <p class="note" id="findNote"></p>
+  <div id="list"></div>
+  <div class="bar"><button class="ghost" id="more" hidden>Show more</button></div>
+ </section>
+
+ <section id="v-extract" hidden>
+  <div class="grid2">
+   <div>
+    <h2 class="sec" style="margin-top:0">Trials to extract</h2>
+    <p class="note">PI agreed, marked Yes by the team or by Claude, or already extracted. Search to pick any other trial.</p>
+    <div class="bar"><input class="grow" id="pq" type="search" placeholder="NCT ID or title"></div>
+    <div class="card wr" style="padding:12px 14px">
+     <div class="bar" style="margin:0"><button id="batchX">Extract next 5 with Claude</button><button class="ghost" id="batchStop" hidden>Stop</button></div>
+     <p class="note" id="batchNote" style="margin:6px 0 0">Runs one trial at a time: Yes trials with linked papers first.</p>
+     <div class="prog"><i id="batchBar"></i></div>
+    </div>
+    <div class="pick" id="pick"></div>
+   </div>
+   <div id="xpane"><div class="empty">Choose a trial on the left.</div></div>
+  </div>
+ </section>
+
+ <section id="v-data" hidden>
+  <div class="bar">
+   <input class="grow" id="dq" type="search" placeholder="Search extracted trials">
+   <select id="dflt" aria-label="Status"><option value="">All entries</option><option value="draft">Draft</option><option value="approved">Approved</option></select>
+  </div>
+  <p class="note" id="dataNote"></p>
+  <div class="scroll" id="dataTable"></div>
+  <div id="dataDetail"></div>
+ </section>
+
+ <section id="v-export" hidden>
+  <h2 class="sec" style="margin-top:0">Shared extraction sheet</h2>
+  <p class="note">One sheet for the whole team. Every trial extracted with Claude is added automatically, one row per study, one column per field. Removing a study takes it out of the sheet and the Excel file only; its extracted data stays under Extracted data, and it can be put back.</p>
+  <div class="bar">
+   <input class="grow" id="sq" type="search" placeholder="Search the sheet">
+   <select id="sflt" aria-label="Which entries"><option value="">Draft and approved</option><option value="approved">Approved only</option></select>
+   <button id="dlXlsx">Download Excel</button><button class="ghost" id="dlCsv">Download CSV</button><button class="ghost" id="copyCsv">Copy CSV</button>
+  </div>
+  <p class="note" id="expNote"></p>
+  <div class="sheet" id="expTable"></div>
+  <details id="removedBox" hidden><summary id="removedSum">Removed from the sheet</summary><div id="removedList"></div></details>
+ </section>
+
+ <section id="v-about" hidden>
+  <div class="card">
+   <h2 class="sec" style="margin-top:0">How the pipeline works</h2>
+   <ol>
+    <li><b>Search</b> (script on a schedule): ClinicalTrials.gov API, 22 Food is Medicine phrases, interventional studies. Fixed rules are applied by code: at least 50 participants, adults included. Linked papers are found through PubMed and open-access full text through Europe PMC.</li>
+    <li><b>Screen</b> (this page): Claude checks population, intervention, healthcare delivery and design against the IMPACT-FIM criteria and sorts each trial Yes, Needs a look or No, with a reason.</li>
+    <li><b>Review and invite</b>: the team confirms each decision and tracks the PI invitation.</li>
+    <li><b>Extract</b>: for a chosen trial, registry fields are filled by code, then Claude reads the registry record, open-access papers and any PDFs you add, and fills the remaining fields with a quote and source for each. Intervention type and comparator category are derived by code from the facts Claude extracts.</li>
+    <li><b>Shared sheet</b>: every extracted trial lands in one team sheet (one row per study), which downloads as an Excel file for the Data Vault. Team members can remove a study from the sheet and put it back. Every edit is kept with who made it and when.</li>
+   </ol>
+   <p class="note" id="runInfo"></p>
+   <p class="note">Coding rules for MTM/MTG/PRX and comparator categories are a first draft for the team to confirm.</p>
+  </div>
+ </section>
+</main>
+
+<script src="config.js"></script>
+<script src="hosted.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nowIso=()=>new Date().toISOString();
+const short=(s,n)=>{s=String(s??'');return s.length>n?s.slice(0,n)+' …':s};
+const ctLink=n=>'https://clinicaltrials.gov/study/'+encodeURIComponent(n);
+
+let T=[],byId={},RUN={},S={},R={},E={},SRC={},SH={};
+let db=null,sample=null,user=null,me=null,names={},downloads=null,canWrite=true,role='';
+let shown=60;
+
+const status=(msg,on=true)=>{const el=$('#status');el.textContent=msg;el.classList.toggle('on',!!on&&!!msg)};
+
+/* ---------------- field definitions ---------------- */
+const FOCI=[['t2d','T2D'],['fi','FI'],['htn','HTN'],['hf','HF'],['preg','Pregnancy'],['medicaid','Medicaid'],['obesity','Obesity'],['other','Other']];
+const FOCI_HINT={t2d:'type 2 diabetes or prediabetes',fi:'food insecurity',htn:'hypertension',hf:'heart failure or other CVD',preg:'pregnant or postpartum',medicaid:'Medicaid enrolment',obesity:'obesity or overweight',other:'any other required condition or group'};
+const YN=['Yes','No','Not stated'];
+const FIM=['MTM','MTG','PRx','HG','Multiple'];
+/* Column vocabularies follow Phase_1_key.xlsx */
+const FOOD_CO=['MTM','MTG','PRx','HG','Other'];
+const EDU_CO=['Culinary medicine','Health coaching','Dietitian counselling'];
+const SERV_CO=['Tech-enabled support','Case management','Transportation support'];
+const OUTCOMES=['anthropometrics','biomarker','blood glucose','blood pressure','clinical outcome-infant','clinical outcome-maternal','diet','financial hardship','food security','hbA1c','health behavior','healthcare utilization','Lipid panel','mental health','micronutrients','miscellaneous-glycaemic control','mortality','non-cardiometabolic labs','patient experience','physical fitness','psychosocial','QoL'];
+const COUNT_H="number, or 'not reported', or 'excluded' if the trial excluded them";
+const doseFields=i=>{const s='Dose (FIM arm '+i+')',p='dose'+i+'_';return [
+ {k:p+'arm',s,l:'Arm name',t:'text',h:i===1?'The main FIM arm':'A second FIM arm, if any; leave blank if none'},
+ {k:p+'type',s,l:'FIM type of this arm',t:'choice',o:['MTM','MTG','PRx','HG']},
+ {k:p+'amount',s,l:'Amount',t:'number',h:'e.g. 14 (meals), 250 (USD), 1 (package)'},
+ {k:p+'unit',s,l:'Unit',t:'text',h:'e.g. meals, frozen meals, USD worth of groceries, USD via produce voucher, grocery package for 3-day supply'},
+ {k:p+'freq',s,l:'Frequency',t:'text',h:'e.g. weekly, monthly, clinic visit'},
+ {k:p+'duration',s,l:'Duration',t:'text',h:'e.g. 12 weeks, 6 months'},
+ {k:p+'household',s,l:'Adjusted for household',t:'choice',o:YN,h:'Yes if the amount was scaled to household size'},
+ {k:p+'supp',s,l:'Supplemental food',t:'choice',o:YN,h:'Yes if extra food (e.g. snacks, household food) was given on top'}]};
+const F=[
+ {k:'study_id',s:'Study',l:'Study ID',t:'text',h:'Consortium code name (e.g. swallow); entered by the team',manual:true},
+ {k:'pi',s:'Study',l:'PI',t:'text',h:'Principal investigator(s); lead PI surname first'},
+ {k:'study_label',s:'Study',l:'Study',t:'text',h:'Short name as cited: "Author et al. (year)", or acronym (year), or "Author et al. (ongoing)"'},
+ {k:'study_title',s:'Study',l:'Study title',t:'text',h:'Official title from the registry'},
+ {k:'location',s:'Study',l:'Location',t:'text',h:'City, State, Country; separate sites with ;'},
+ {k:'completed',s:'Study',l:'Completed',t:'text',h:"Year the study was published or completed (e.g. 2023), or 'completed' if done but unpublished, or 'ongoing'"},
+ {k:'pub_status',s:'Study',l:'Status',t:'choice',o:['published','completed','ongoing'],h:'published = results in a peer-reviewed paper'},
+ {k:'status',s:'Study',l:'Registry status',t:'choice',o:['Completed','Ongoing','Terminated / withdrawn']},
+ {k:'allocation',s:'Study',l:'study_allocation',t:'choice',o:['parallel','single group','factorial','crossover','cluster','other']},
+ {k:'design',s:'Study',l:'Study Design',t:'choice',o:['RCT','cluster RCT','non-randomised controlled','pre-post','other quasi-experimental']},
+ {k:'population',s:'Study',l:'Study Population',t:'text',h:'Who was enrolled, in one short phrase, e.g. "Adults with type 2 diabetes and food insecurity"'},
+ {k:'sponsor',s:'Study',l:'Sponsor',t:'text',h:'From ClinicalTrials.gov'},
+ {k:'funding',s:'Study',l:'Funding source',t:'text',h:'Funder(s) named in the paper or registry'},
+ {k:'start_date',s:'Study',l:'Start date',t:'text',h:'From ClinicalTrials.gov'},
+ {k:'completion_date',s:'Study',l:'Completion date',t:'text',h:'From ClinicalTrials.gov (actual or estimated)'},
+ {k:'setting',s:'Study',l:'Healthcare setting',t:'text',h:'Health system, clinic, hospital, pharmacy, insurer or health center that delivers it'},
+ {k:'age_range',s:'Study',l:'Eligible age',t:'text',h:'From ClinicalTrials.gov'},
+ ...FOCI.flatMap(([c,n])=>{const out=[{k:'focus_'+c,s:'Key / focus population(s)',l:n+' population focus',t:'choice',o:YN,h:'Yes only if an inclusion criterion requires '+FOCI_HINT[c]}];
+   if(c==='other')out.push({k:'crit_other',s:'Key / focus population(s)',l:'Other populations details',t:'text',h:'Which other population, e.g. dyslipidemia; low income'});
+   else if(!['preg','medicaid'].includes(c))out.push({k:'crit_'+c,s:'Key / focus population(s)',l:n+' criteria measure',t:'text',h:{t2d:'e.g. A1c ≥ 8%, EMR data, provider referred',fi:'e.g. USDA 2-item, HVS, ≤FPL',htn:'e.g. BP >130/80 mmHg, EHR data',hf:'e.g. self-report, EHR-verified',obesity:'e.g. BMI ≥ 30'}[c]});
+   return out}),
+ {k:'other_cm',s:'Key / focus population(s)',l:'Other-broad cardiometabolic inclusion criteria',t:'choice',o:YN,h:'Yes if eligibility allows any of several cardiometabolic conditions (e.g. "diet-sensitive chronic condition")'},
+ {k:'n_randomized',s:'Sample size',l:'Study/Trial sample size',t:'number',h:'Number randomised (or enrolled if not randomised); target N if ongoing'},
+ {k:'n_analyzed',s:'Sample size',l:'Analysed N (primary outcome)',t:'number'},
+ {k:'n_registry',s:'Sample size',l:'Registry enrollment',t:'number',h:'From ClinicalTrials.gov'},
+ {k:'n_t2d',s:'Sample size',l:'sample size-T2D',t:'count',h:COUNT_H},
+ {k:'n_fi',s:'Sample size',l:'sample size-FI',t:'count',h:COUNT_H},
+ {k:'n_htn',s:'Sample size',l:'sample size-HTN',t:'count',h:COUNT_H},
+ {k:'n_arms',s:'Sample size',l:'Number of arms',t:'number'},
+ {k:'n_notes',s:'Sample size',l:'notes on sample size',t:'text',h:'e.g. allocated vs analysed N, target N from protocol, why a subgroup N is missing'},
+ {k:'food_form',s:'Primary FIM intervention',l:'Form of food',t:'choice',o:['Prepared meals','Groceries','Produce only','Mixed']},
+ {k:'who_selects',s:'Primary FIM intervention',l:'Who chooses the items',t:'choice',o:['Clinician or dietitian','Participant','Fixed standard package','Not stated']},
+ {k:'delivery',s:'Primary FIM intervention',l:'How food reaches participants',t:'choice',o:['Home delivery','Pickup','Redeemed at store or market','Mixed','Not stated']},
+ {k:'tailored',s:'Primary FIM intervention',l:'Tailored to a medical condition',t:'choice',o:YN},
+ {k:'fim_type',s:'Primary FIM intervention',l:'Primary FIM intervention',t:'choice',o:FIM,h:'Derived by code from the four facts above (also the heatmaps’ Primary FIM strategy)',derived:true},
+ {k:'fim_strategy',s:'Primary FIM intervention',l:'FIM strategy details',t:'text',h:'What participants received, from whom, e.g. "dietitian-assisted DASH grocery order, home delivered"'},
+ {k:'duration',s:'Primary FIM intervention',l:'Intervention duration',t:'text'},
+ {k:'followup',s:'Primary FIM intervention',l:'Follow-up length',t:'text',h:'Time from baseline to final outcome measurement'},
+ ...doseFields(1),...doseFields(2),
+ {k:'co_food',s:'Co-interventions',l:'Food co-interventions',t:'multi',o:FOOD_CO,h:'Every kind of food provided in any intervention arm, including the primary one'},
+ {k:'other_food',s:'Co-interventions',l:'Other food components',t:'text',h:'Food given besides the primary FIM, e.g. HG; snacks'},
+ {k:'co_edu',s:'Co-interventions',l:'Education co-interventions',t:'multi',o:EDU_CO},
+ {k:'co_service',s:'Co-interventions',l:'Service co-interventions',t:'multi',o:SERV_CO,h:'Tech-enabled = app, text messages, online ordering support; case management includes navigation or social-needs linkage'},
+ {k:'control_receives',s:'Comparator',l:'Control arm receives',t:'choice',o:['No control arm','Nothing or waitlist','Usual care','Usual care plus non-food extra','Different FIM intervention']},
+ {k:'comparator_cat',s:'Comparator',l:'Comparator category',t:'choice',o:['no comparator','true or waitlist control','enhanced, non-FIM comparator','active FIM comparator only'],h:'Derived by code from the control arm',derived:true},
+ {k:'comparator_detail',s:'Comparator',l:'Comparator detail',t:'text',h:'e.g. waitlist control, food stipend + standard education, dietary/health education + support'},
+ {k:'primary_cat',s:'Outcomes',l:'Primary outcome(s)',t:'multi',o:[...OUTCOMES,'other'],h:'Category of each primary outcome'},
+ {k:'primary_other',s:'Outcomes',l:'Primary outcome: other',t:'text',h:"If 'other': what, e.g. implementation"},
+ {k:'primary_outcomes',s:'Outcomes',l:'Primary outcome(s) as reported',t:'text'},
+ {k:'outcomes_all',s:'Outcomes',l:'Cardiometabolic risk factors and other clinical outcomes',t:'multi',o:OUTCOMES,h:'Every outcome category measured (primary or secondary)'},
+ {k:'secondary_outcomes',s:'Outcomes',l:'Key secondary outcomes',t:'text'},
+ {k:'age_mean',s:'Participants at baseline',l:'Age, mean (SD) or median (IQR)',t:'text',h:'Whole sample, years, e.g. "54.2 (11.3)"'},
+ {k:'pct_female',s:'Participants at baseline',l:'% female',t:'number'},
+ {k:'race_eth',s:'Participants at baseline',l:'Race and ethnicity',t:'text',h:'As reported, e.g. "Black 62%; Hispanic 18%; White 15%; other 5%"'},
+ {k:'pct_black',s:'Participants at baseline',l:'% Black',t:'number'},
+ {k:'pct_hispanic',s:'Participants at baseline',l:'% Hispanic/Latino',t:'number'},
+ {k:'pct_white',s:'Participants at baseline',l:'% White',t:'number'},
+ {k:'income',s:'Participants at baseline',l:'Income / poverty level',t:'text',h:'e.g. "median household income $18,000"; "78% <100% FPL"'},
+ {k:'insurance',s:'Participants at baseline',l:'Insurance',t:'multi',o:['Medicaid','Medicare','Dual eligible','Commercial / private','Uninsured','Not stated']},
+ {k:'pct_medicaid',s:'Participants at baseline',l:'% Medicaid',t:'number'},
+ {k:'baseline_fi',s:'Participants at baseline',l:'% food insecure at baseline',t:'number'},
+ {k:'baseline_a1c',s:'Participants at baseline',l:'Baseline HbA1c (%)',t:'text',h:'Mean (SD) per arm or overall'},
+ {k:'baseline_bp',s:'Participants at baseline',l:'Baseline blood pressure (mmHg)',t:'text',h:'Systolic/diastolic mean (SD)'},
+ {k:'baseline_bmi',s:'Participants at baseline',l:'Baseline BMI (kg/m²)',t:'text'},
+ {k:'recruitment',s:'Recruitment, engagement and retention',l:'Recruitment method',t:'text',h:'Where and how participants were found, e.g. EHR query + clinician referral'},
+ {k:'retention_pct',s:'Recruitment, engagement and retention',l:'Retention at primary outcome (%)',t:'number',h:'Share of randomised/enrolled participants with primary outcome data'},
+ {k:'attrition_arms',s:'Recruitment, engagement and retention',l:'Loss to follow-up by arm',t:'text',h:'e.g. "intervention 12/100; control 18/100"'},
+ {k:'adherence',s:'Recruitment, engagement and retention',l:'Uptake / adherence',t:'text',h:'e.g. % of meals delivered, % of vouchers redeemed, mean pickups'},
+ {k:'analysis',s:'Recruitment, engagement and retention',l:'Analysis population',t:'choice',o:['Intention-to-treat','Per-protocol','Both','Not stated','Not applicable (no results yet)']},
+ {k:'result_primary',s:'Results',l:'Primary outcome result',t:'text',h:'Value per arm at the main time point (or pre/post change)'},
+ {k:'effect_est',s:'Results',l:'Effect estimate (95% CI)',t:'text',h:'Between-group difference, OR or RR with 95% CI; within-group change for single-group studies'},
+ {k:'effect_p',s:'Results',l:'p-value',t:'text'},
+ {k:'effect_dir',s:'Results',l:'Direction of primary effect',t:'choice',o:['Favours FIM, significant','Favours FIM, not significant','No difference','Favours comparator','No results yet']},
+ {k:'result_secondary',s:'Results',l:'Key secondary results',t:'text',h:'Short list: outcome, effect, CI or p'},
+ {k:'harms',s:'Results',l:'Adverse events / harms',t:'text'},
+ {k:'food_value',s:'Cost',l:'Food value per participant',t:'text',h:'$ per week or month and total, e.g. "$80/month for 6 months ($480)"'},
+ {k:'program_cost',s:'Cost',l:'Program cost',t:'text',h:'Delivery or total cost per participant if reported'},
+ {k:'cost_analysis',s:'Cost',l:'Cost or cost-effectiveness analysis reported',t:'choice',o:YN},
+ {k:'cost_detail',s:'Cost',l:'Cost findings',t:'text',h:'e.g. healthcare cost savings, ICER'},
+ {k:'rob_tool',s:'Risk of bias',l:'Tool',t:'choice',o:['RoB 2','ROBINS-I','Not applicable (no results yet)'],h:'RoB 2 for randomised trials; ROBINS-I for non-randomised. Claude suggests; a reviewer must confirm.'},
+ {k:'rob_random',s:'Risk of bias',l:'Randomisation process / confounding',t:'choice',o:['Low','Some concerns','High','Not applicable']},
+ {k:'rob_deviation',s:'Risk of bias',l:'Deviations from intended interventions',t:'choice',o:['Low','Some concerns','High','Not applicable']},
+ {k:'rob_missing',s:'Risk of bias',l:'Missing outcome data',t:'choice',o:['Low','Some concerns','High','Not applicable']},
+ {k:'rob_measure',s:'Risk of bias',l:'Measurement of the outcome',t:'choice',o:['Low','Some concerns','High','Not applicable']},
+ {k:'rob_report',s:'Risk of bias',l:'Selection of the reported result',t:'choice',o:['Low','Some concerns','High','Not applicable']},
+ {k:'rob_overall',s:'Risk of bias',l:'Overall risk of bias',t:'choice',o:['Low','Some concerns','High','Not applicable']},
+ {k:'rob_notes',s:'Risk of bias',l:'Risk of bias reasons',t:'text'},
+ {k:'pmid',s:'Reporting',l:'PMID',t:'text',h:'Main results paper; separate several with ;'},
+ {k:'doi',s:'Reporting',l:'DOI',t:'text'},
+ {k:'journal',s:'Reporting',l:'Journal',t:'text'},
+ {k:'pub_year',s:'Reporting',l:'Publication year',t:'number'},
+ {k:'protocol_pub',s:'Reporting',l:'Protocol paper published',t:'choice',o:YN},
+ {k:'coi',s:'Reporting',l:'Conflicts of interest',t:'text',h:'As declared, e.g. "none"; "author is employee of meal vendor"'},
+];
+const FK=Object.fromEntries(F.map(f=>[f.k,f]));
+const REGISTRY_ONLY=new Set(['status','n_registry','study_title','sponsor','start_date','completion_date','age_range']);
+
+const statusMap=s=>!s?null:/COMPLETED/.test(s)?'Completed':/TERMINATED|WITHDRAWN|SUSPENDED/.test(s)?'Terminated / withdrawn':'Ongoing';
+const allocMap=(m,a)=>({PARALLEL:'parallel',SINGLE_GROUP:'single group',FACTORIAL:'factorial',CROSSOVER:'crossover',SEQUENTIAL:'other'})[m]||null;
+function prefill(t){
+ const pis=(t.officials||[]).filter(o=>/PRINCIPAL|CHAIR/.test(o.role||'')).map(o=>o.name).filter(Boolean);
+ const age=[t.min_age&&t.min_age!=='None'?t.min_age+' and older':'',t.max_age&&t.max_age!=='None'?'up to '+t.max_age:''].filter(Boolean).join(', ');
+ const v={study_title:t.title||t.brief_title||null,pi:pis.join('; ')||null,sponsor:t.sponsor||null,start_date:t.start||null,completion_date:t.completion||null,age_range:age||null,
+  n_arms:(t.arms||[]).length||null,
+  location:(t.countries||[]).join(', ')||null,status:statusMap(t.status),allocation:allocMap(t.model,t.allocation),
+  n_registry:t.enrollment??null,primary_outcomes:(t.primary_outcomes||[]).map(o=>o.measure+(o.timeframe?' ('+o.timeframe+')':'')).join('; ')||null};
+ v.pub_status=v.status==='Completed'?'completed':v.status==='Ongoing'?'ongoing':null;
+ v.completed=v.status==='Ongoing'?'ongoing':v.status==='Completed'?'completed':null;
+ if(t.model==='SINGLE_GROUP')v.design='pre-post';
+ else if(t.allocation==='RANDOMIZED')v.design='RCT';
+ else if(t.allocation==='NON_RANDOMIZED')v.design='non-randomised controlled';
+ return v;
+}
+function deriveFim(v){
+ const f=v.food_form,w=v.who_selects,d=v.delivery,tl=v.tailored;
+ if(!f)return null;
+ if(f==='Mixed')return 'Multiple';
+ if(f==='Prepared meals')return 'MTM';
+ if(tl==='Yes'||w==='Clinician or dietitian')return 'MTG';
+ if(d==='Redeemed at store or market'||w==='Participant')return 'PRx';
+ if(f==='Groceries'&&tl==='No')return 'HG';
+ return f==='Produce only'?'PRx':'MTG';
+}
+function deriveComp(v){
+ return ({'No control arm':'no comparator','Nothing or waitlist':'true or waitlist control','Usual care':'true or waitlist control',
+  'Usual care plus non-food extra':'enhanced, non-FIM comparator','Different FIM intervention':'active FIM comparator only'})[v.control_receives]||null;
+}
+
+/* ---------------- data loading ---------------- */
+async function loadData(){
+ status('Loading trials…');
+ try{
+  const [tr,run]=await Promise.all([fetch('trials.json').then(r=>r.json()),fetch('run.json').then(r=>r.json()).catch(()=>({}))]);
+  T=tr;RUN=run;byId=Object.fromEntries(T.map(t=>[t.nct,t]));
+  status('',false);
+ }catch(e){status('Could not load trials.json. Run search.py and publish the site folder.')}
+ $('#sub').textContent=`Food is Medicine trials from ClinicalTrials.gov, screened and extracted with AI, checked by the team. Last search ${RUN.run_date||'unknown'}.`;
+ $('#runInfo').textContent=RUN.run_date?`Last search: ${RUN.run_date}. ${RUN.total} interventional trials matched the ${(RUN.phrases||[]).length} phrases; ${RUN.rule_pass} passed the fixed rules.`:'';
+ render();
+}
+
+function migrate(e){
+ const v=e?.values;if(!v)return e;
+ for(const f of F){const x=v[f.k];
+  if(f.t==='choice'&&typeof x==='string'&&!f.o.includes(x)){const m=f.o.find(o=>o.toLowerCase()===x.toLowerCase());if(m)v[f.k]=m}}
+ if(v.fim_type==='PRX')v.fim_type='PRx';
+ if(v.dose&&!v.fim_strategy)v.fim_strategy=v.dose;
+ return e;
+}
+function sub(coll,target,after){
+ let timer=setTimeout(()=>status('Shared team data cannot be reached yet; decisions may not show.'),10000);
+ db.collection(coll).onSnapshot(snap=>{
+  if(!snap.metadata.fromCache){clearTimeout(timer)}
+  for(const ch of snap.docChanges()){
+   if(ch.type==='removed')delete target[ch.doc.id];else target[ch.doc.id]=coll==='entries'?migrate(ch.doc.data()):ch.doc.data();
+  }
+  after(snap.docChanges().map(c=>c.doc.id));
+ },e=>{clearTimeout(timer);status('Shared team data is unavailable ('+e.code+').')});
+}
+
+async function initClaude(){
+ if(!window.claude)return noClaude();
+ const [d,s,u,dl]=await Promise.all(['db','sample','user','downloads'].map(n=>claude.use(n).catch(()=>null)));
+ db=d;sample=s;user=u;downloads=dl;
+ if(user){try{me=await user.id()}catch{}}
+ await account();
+ if(!sample){for(const b of ['#screenBtn','#batchX'])$(b).disabled=true}
+ if(!downloads){$('#dlCsv').hidden=true;$('#dlXlsx').hidden=true}
+ if(db){
+  sub('screen',S,ids=>{patch(ids);funnel()});
+  sub('review',R,ids=>{patch(ids);funnel();if(view()==='extract')renderPick()});
+  sub('sheet',SH,()=>{if(view()==='export')renderExport()});
+  sub('entries',E,ids=>{funnel();if(view()==='extract'){renderPick();if(cur&&ids.includes(cur)&&!xBusy)renderX()}if(view()==='export')renderExport();if(view()==='data')renderData()});
+ }
+}
+function noClaude(){canWrite=false;document.body.classList.add('ro');$('#screenBtn').disabled=true;$('#batchX').disabled=true;$('#dlCsv').hidden=true;$('#dlXlsx').hidden=true;$('#acct').textContent='Not signed in';status('Open this page on claude.ai and sign in to see extracted data and use Claude.')}
+
+/* Sign-in comes from the viewer's claude.ai account. Sharing level sets the role. */
+async function account(){
+ const el=$('#acct');
+ if(!db||!me){
+  canWrite=false;document.body.classList.add('ro');
+  el.textContent='Not signed in';
+  if(window.FIM_HOSTED){status(await FIM_HOSTED.accountBox(el));return}
+  status('Sign in to claude.ai to see the team’s extracted data. Ask the page owner to share it with you.');
+  return;
+ }
+ let w=null,ed=false,own=false;
+ try{[own,ed,w]=await Promise.all([user.isOwner(),user.canEdit(),user.can('data.write')])}catch{}
+ role=own?'Owner':ed?'Editor':w===false?'Viewer (read only)':'Contributor';
+ canWrite=w!==false;
+ document.body.classList.toggle('ro',!canWrite);
+ let nm='';try{const p=await user.me();nm=p?.name||''}catch{}
+ el.innerHTML=`<span class="av">${esc((nm||'?').trim().charAt(0).toUpperCase()||'?')}</span><span><b>${esc(nm||'Signed in')}</b><br><span class="role">${esc(role)}</span></span>`;
+ if(window.FIM_HOSTED)FIM_HOSTED.signOutLink(el);
+ if(!canWrite)status('You have view-only access: you can browse trials and extracted data. Ask the page owner for '+(window.FIM_HOSTED?'the contributor role':'Contributor access')+' to screen or extract.');
+}
+
+async function nameOf(id){
+ if(!id)return 'Someone';
+ if(names[id])return names[id];
+ try{const p=await user.profiles([id]);names[id]=p[id]?.name||'Someone'}catch{names[id]='Someone'}
+ return names[id];
+}
+
+/* ---------------- writes (one at a time per doc) ---------------- */
+const qmap={};
+function write(path,fn){
+ if(!db){status('Not saved: shared data is unavailable in this view.');return Promise.resolve()}
+ const p=(qmap[path]||Promise.resolve()).then(fn).catch(e=>{status(e.code==='invalid_argument'?'You have view-only access, so changes are not saved.':'Could not save ('+(e.code||'error')+').')});
+ qmap[path]=p;return p;
+}
+
+/* ---------------- funnel ---------------- */
+function counts(){
+ const pass=T.filter(t=>t.rule_pass);
+ const scr=pass.filter(t=>S[t.nct]);
+ const dec=t=>R[t.nct]?.decision||S[t.nct]?.decision;
+ const yes=pass.filter(t=>dec(t)==='Yes');
+ const agreed=T.filter(t=>R[t.nct]?.invite==='PI agreed');
+ const ext=Object.keys(E).length,appr=Object.values(E).filter(e=>e.status==='approved').length;
+ return {found:T.length,pass:pass.length,scr:scr.length,yes:yes.length,agreed:agreed.length,ext,appr,newc:T.filter(t=>t.new).length};
+}
+function funnel(){
+ const c=counts();
+ const steps=[['found','Found on ClinicalTrials.gov'],['pass','Pass fixed rules'],['scr','Screened by AI'],['yes','Yes'],['agreed','PI agreed'],['ext','Extracted'],['appr','Approved']];
+ const max=Math.max(1,c.found);
+ $('#funnel').innerHTML=steps.map(([k,l],i)=>`<div class="fstep${i>=3?' hot':''}"><span class="fnum">${c[k]}</span><span class="flab">${l}</span><div class="fbar" style="height:${Math.max(6,Math.round(70*Math.sqrt(c[k]/max)))}px"></div></div>`).join('');
+}
+
+/* ---------------- find view ---------------- */
+function decisionOf(n){return R[n]?.decision||S[n]?.decision||null}
+/* ---------------- inclusion / exclusion criteria ---------------- */
+const CRIT_DEFAULT={pop:'',int:'',design:'',minn:'50',age:'adult',status:'',posted:'',country:'',xedu:'1',xcost:'1',xterm:'',xno:''};
+let CRIT={...CRIT_DEFAULT};
+try{const s=JSON.parse(localStorage.getItem('fim-criteria')||'null');if(s&&typeof s==='object')for(const k in CRIT_DEFAULT)if(typeof s[k]==='string')CRIT[k]=s[k]}catch{}
+const RX={
+ cm:/diabet|prediabet|glyc|a1c|hypertens|blood pressure|obes|overweight|weight loss|cardio|heart|coronary|stroke|cholesterol|lipid|kidney|renal|ckd|fatty liver|nafld|masld|metabolic syndrome|cardiometabolic/,
+ preg:/pregnan|postpartum|post-partum|prenatal|antenatal|gestation|maternal|perinatal/,
+ fi:/food insecur|food security|nutrition insecur|snap\b|\bwic\b|low[- ]income|food access|food desert|hunger|poverty/,
+ mtm:/medically tailored meal|home[- ]delivered meal|meal delivery|delivered meals|prepared meals|meal program/,
+ mtg:/medically tailored grocer|tailored grocer|tailored food|food box|grocery delivery|grocer(y|ies) (box|bag|delivery)|therapeutic food|pantry/,
+ prx:/produce prescription|produce rx|fruit and vegetable prescription|vegetable prescription|food prescription|voucher|incentive|produce benefit|healthy food prescription/,
+ pharm:/food pharmacy|food farmacy/,
+ cul:/culinary|teaching kitchen|cooking/,
+ provide:/meal|grocer|produce|voucher|food box|food package|food bag|pantry|food pharmacy|food farmacy|incentive|prescription|deliver|fruit|vegetable|food distribution/,
+ cost:/\bcost|economic|willingness to pay|attitude|knowledge/
+};
+function tx(t){
+ if(!t._tx)t._tx={
+  pop:[t.title,t.summary,(t.conditions||[]).join(' '),(t.keywords||[]).join(' '),(t.eligibility||'').slice(0,2500)].join(' ').toLowerCase(),
+  int:[t.title,(t.search_terms||[]).join(' '),...(t.interventions||[]).map(i=>i.name+' '+(i.description||'')),...(t.arms||[]).map(a=>a.label+' '+(a.description||''))].join(' ').toLowerCase(),
+  out:(t.primary_outcomes||[]).map(o=>o.measure).join(' ').toLowerCase()
+ };
+ return t._tx;
+}
+function monthsAgo(d){if(!d)return 1e9;const [y,m]=d.split('-').map(Number);const n=new Date();return (n.getFullYear()-y)*12+(n.getMonth()+1-m)}
+function meets(t,c=CRIT,skip=''){
+ const x=tx(t);
+ if(c.pop&&skip!=='pop'){
+  if(c.pop==='impact'){if(!(RX.cm.test(x.pop)||RX.preg.test(x.pop)||RX.fi.test(x.pop)))return false}
+  else if(!RX[c.pop].test(x.pop)&&!(S[t.nct]?.categories||[]).some(k=>k.toLowerCase().startsWith({cm:'cardio',preg:'preg',fi:'food'}[c.pop])))return false;
+ }
+ if(c.int&&skip!=='int'&&!RX[c.int].test(x.int))return false;
+ if(c.design&&skip!=='design'){
+  const r=t.allocation==='RANDOMIZED',nr=t.allocation==='NON_RANDOMIZED',sg=t.model==='SINGLE_GROUP';
+  if(c.design==='rct'&&!r)return false;
+  if(c.design==='nonrand'&&!(nr&&!sg))return false;
+  if(c.design==='single'&&!sg)return false;
+  if(c.design==='exp'&&!(r||nr||sg))return false;
+ }
+ if(skip!=='minn'&&+c.minn&&!((t.enrollment??0)>=+c.minn))return false;
+ if(c.age==='adult'&&skip!=='age'){const a=t.std_ages||[];if(a.length&&!a.some(v=>v==='ADULT'||v==='OLDER_ADULT'))return false}
+ if(c.status&&skip!=='status'){
+  const s=t.status||'';
+  if(c.status==='open'&&!/^(RECRUITING|NOT_YET_RECRUITING|ENROLLING_BY_INVITATION)$/.test(s))return false;
+  if(c.status==='active'&&!/RECRUITING|ENROLLING|ACTIVE_NOT|NOT_YET/.test(s))return false;
+  if(c.status==='done'&&s!=='COMPLETED')return false;
+  if(c.status==='results'&&!(s==='COMPLETED'&&(t.has_results||(t.papers||[]).length)))return false;
+ }
+ if(c.posted&&skip!=='posted'&&monthsAgo(t.first_posted)>+c.posted)return false;
+ if(c.country&&skip!=='country'){const us=(t.countries||[]).includes('United States');if(c.country==='us'?!us:(us||!(t.countries||[]).length))return false}
+ if(c.xedu&&RX.cul.test(x.int)&&!RX.provide.test(x.int.replace(/culinary|teaching kitchen|cooking/g,'')))return false;
+ if(c.xcost&&x.out&&RX.cost.test(x.out)&&!RX.cm.test(x.out)&&!/food (in)?security|diet|hba1c|weight|pressure|hospital/.test(x.out))return false;
+ if(c.xterm&&/TERMINATED|WITHDRAWN|SUSPENDED/.test(t.status||''))return false;
+ if(c.xno&&decisionOf(t.nct)==='No')return false;
+ return true;
+}
+function syncCrit(){
+ document.querySelectorAll('[data-c]').forEach(el=>{el.value=CRIT[el.dataset.c];el.classList.toggle('on',CRIT[el.dataset.c]!==CRIT_DEFAULT[el.dataset.c])});
+}
+function sizeNote(){
+ const base=T.filter(t=>meets(t,CRIT,'minn'));
+ const n=k=>base.filter(t=>(t.enrollment??0)>=k).length;
+ $('#sizeNote').textContent=`With these criteria (any size): ${base.length} trials · 50+: ${n(50)} · 100+: ${n(100)} · 200+: ${n(200)}`;
+}
+document.querySelector('.crit').addEventListener('change',e=>{
+ const el=e.target.closest('[data-c]');if(!el)return;
+ CRIT[el.dataset.c]=el.value;try{localStorage.setItem('fim-criteria',JSON.stringify(CRIT))}catch{}
+ shown=60;syncCrit();renderList();
+});
+$('#critReset').addEventListener('click',()=>{CRIT={...CRIT_DEFAULT};try{localStorage.removeItem('fim-criteria')}catch{}shown=60;syncCrit();renderList()});
+syncCrit();
+
+function filtered(){
+ const q=$('#q').value.trim().toLowerCase(),f=$('#flt').value;
+ return T.filter(t=>{
+  if(!meets(t))return false;
+  const d=decisionOf(t.nct);
+  if(f==='new'&&!t.new)return false;
+  if(f==='unscreened'&&S[t.nct])return false;
+  if(['Yes','Needs a look','No'].includes(f)&&d!==f)return false;
+  if(f==='agreed'&&R[t.nct]?.invite!=='PI agreed')return false;
+  if(f==='extracted'&&!E[t.nct])return false;
+  if(!q)return true;
+  return [t.nct,t.title,t.brief_title,t.sponsor,...(t.conditions||[])].join(' ').toLowerCase().includes(q);
+ });
+}
+function chipCls(d){return d==='Yes'?'Yes':d==='Needs a look'?'Look':''}
+function rowHTML(t){
+ const s=S[t.nct],r=R[t.nct]||{};
+ const ai=!t.rule_pass?`<span class="chip">Outside fixed rules</span>`:s?`<span class="chip ${chipCls(s.decision)}">AI: ${esc(s.decision)}</span>`:`<span class="chip">Not screened</span>`;
+ const cats=(s?.categories||[]).map(c=>`<span class="chip cat">${esc(c)}</span>`).join(' ');
+ const why=!t.rule_pass?esc(t.rule_reasons.join('; ')):s?esc(s.reason):'';
+ const off=(t.officials||[]).map(o=>[o.name,o.affiliation].filter(Boolean).join(', ')).join('; ');
+ const con=(t.contacts||[]).map(c=>[c.name,c.email,c.phone].filter(Boolean).join(' · ')).join('; ');
+ const papers=(t.papers||[]).map(p=>`<li><a href="https://pubmed.ncbi.nlm.nih.gov/${esc(p.pmid)}/">${esc(p.title)}</a> <span class="note">${esc(p.journal||'')} ${esc(p.year||'')}${p.has_full_text?' · full text':''}</span></li>`).join('');
+ const crit=s?.criteria?Object.entries(s.criteria).map(([k,v])=>`<b>${esc(k)}</b><span>${esc(v)}</span>`).join(''):'';
+ const dis=!t.rule_pass?'':'';
+ return `<div class="row"><div>
+  <div class="ttl"><a href="${ctLink(t.nct)}">${esc(t.brief_title||t.title)}</a></div>
+  <div class="meta"><span>${esc(t.nct)}</span><span>${esc((t.status||'').replace(/_/g,' ').toLowerCase())}</span><span>N = ${esc(t.enrollment??'?')}${t.enrollment_type==='ESTIMATED'?' (est.)':''}</span><span>Posted ${esc(t.first_posted||'')}</span>${t.new?'<span class="chip new">New</span>':''}</div>
+  <div class="meta">${ai} ${cats}</div>
+  ${why?`<p class="why">${why}</p>`:''}
+  <details><summary>Details</summary><div class="kv">
+   <b>Sponsor</b><span>${esc(t.sponsor)}</span><b>Investigators</b><span>${esc(off||'Not listed')}</span><b>Contacts</b><span>${esc(con||'Not listed')}</span>
+   <b>Dates</b><span>Start ${esc(t.start||'?')} · completion ${esc(t.completion||'?')}</span><b>Conditions</b><span>${esc((t.conditions||[]).join(', '))}</span>
+   <b>Interventions</b><span>${esc((t.interventions||[]).map(i=>i.name).join('; '))}</span><b>Countries</b><span>${esc((t.countries||[]).join(', '))}</span>
+   <b>Search terms</b><span>${esc((t.search_terms||[]).join(', '))}</span>${crit}
+  </div>${papers?`<p class="note" style="margin:10px 0 0">Publications</p><ul>${papers}</ul>`:'<p class="note">No linked publications found.</p>'}</details>
+ </div>
+ <div class="ctrl">
+  <label for="d-${esc(t.nct)}">Team decision</label>
+  <select id="d-${esc(t.nct)}" data-n="${esc(t.nct)}" data-f="decision"${canWrite?'':' disabled'}><option value="">${s?'Agree with AI ('+esc(s.decision)+')':'Not decided'}</option>${['Yes','Needs a look','No'].map(o=>`<option${r.decision===o?' selected':''}>${o}</option>`).join('')}</select>
+  <label for="i-${esc(t.nct)}">PI invitation</label>
+  <select id="i-${esc(t.nct)}" data-n="${esc(t.nct)}" data-f="invite"${canWrite?'':' disabled'}>${['Not contacted','Invited','Zoom held','PI agreed','Declined'].map(o=>`<option${(r.invite||'Not contacted')===o?' selected':''}>${o}</option>`).join('')}</select>
+  ${E[t.nct]?`<a class="note" href="#data" data-open="${esc(t.nct)}">View extracted data (${E[t.nct].status==='approved'?'approved':'draft'})</a>`:''}
+  ${t.rule_pass?`<button class="ghost wr" data-x="${esc(t.nct)}">${E[t.nct]?'Open extraction':'Extract with Claude'}</button>`:''}
+  <span class="note" data-by="${esc(t.nct)}"></span>
+ </div></div>`;
+}
+function renderList(){
+ const L=filtered();
+ $('#findNote').textContent=`${L.length} trial${L.length===1?'':'s'} match the criteria and filters.`;sizeNote();
+ $('#list').innerHTML=L.length?L.slice(0,shown).map(t=>`<div class="card" id="c-${esc(t.nct)}">${rowHTML(t)}</div>`).join(''):'<div class="empty">No trials match.</div>';
+ $('#more').hidden=L.length<=shown;
+ L.slice(0,shown).forEach(t=>byLine(t.nct));
+}
+async function byLine(n){
+ const r=R[n],el=document.querySelector(`[data-by="${CSS.escape(n)}"]`);
+ if(!el||!r?.by)return;
+ el.textContent=`Updated by ${await nameOf(r.by)}, ${String(r.at||'').slice(0,10)}`;
+}
+function patch(ids){
+ if(view()!=='find')return;
+ for(const n of ids){
+  const card=document.getElementById('c-'+n);
+  if(!card||!byId[n])continue;
+  if(card.contains(document.activeElement))continue;
+  const open=card.querySelector('details')?.open;
+  card.innerHTML=rowHTML(byId[n]);
+  if(open)card.querySelector('details').open=true;
+  byLine(n);
+ }
+}
+$('#list').addEventListener('change',e=>{
+ const el=e.target.closest('select[data-n]');if(!el)return;
+ const n=el.dataset.n,f=el.dataset.f;
+ const prev=R[n]||{};
+ const next={...prev,[f]:el.value||null,by:me,at:nowIso()};
+ const log=(prev.log||[]).concat({f,from:prev[f]??null,to:el.value||null,by:me,at:next.at}).slice(-50);
+ next.log=log;R[n]=next;
+ write('review/'+n,()=>db.doc('review/'+n).set(next));
+ funnel();byLine(n);
+});
+$('#list').addEventListener('click',e=>{
+ const x=e.target.closest('button[data-x]');
+ if(x){cur=x.dataset.x;location.hash='extract';loadSources(cur).then(()=>{renderPick();renderX()});return}
+ const o=e.target.closest('a[data-open]');if(o)openData=o.dataset.open;
+});
+$('#q').addEventListener('input',()=>{shown=60;renderList()});
+$('#flt').addEventListener('change',()=>{shown=60;renderList()});
+$('#more').addEventListener('click',()=>{shown+=60;renderList()});
+
+/* ---------------- AI screening ---------------- */
+const CRITERIA=`IMPACT-FIM eligibility criteria:
+1. Population: adults aged 18+ who meet at least one of: a cardiometabolic condition (diabetes or prediabetes, hypertension, obesity or overweight, heart disease, stroke, high cholesterol, kidney disease, fatty liver disease); pregnant or postpartum; or facing food insecurity.
+2. Intervention: a Food is Medicine intervention (medically tailored meals or groceries, produce or fruit-and-vegetable prescription, food pharmacy, food boxes, grocery delivery or vouchers linked to care) delivered through a health system, clinic, hospital, pharmacy, insurer or health center.
+3. Design: experimental or quasi-experimental.
+4. Size: at least 50 participants (already checked by code).
+Exclude trials that look only at intervention costs, or only at patient knowledge and attitudes.
+Decision: "Yes" = meets all criteria. "Needs a look" = unclear, e.g. education only, community rather than healthcare setting, population unclear. "No" = clearly fails a criterion.`;
+function trialText(t,long){
+ const L=long?1:0.5;
+ return [`NCT: ${t.nct}`,`Title: ${t.title}`,`Summary: ${short(t.summary,2000*L)}`,
+  long&&t.description?`Detailed description: ${short(t.description,8000)}`:'',
+  `Conditions: ${(t.conditions||[]).join('; ')}`,
+  `Design: allocation ${t.allocation||'?'}, model ${t.model||'?'}, purpose ${t.purpose||'?'}, masking ${t.masking||'?'}`,
+  `Enrollment: ${t.enrollment??'?'} (${t.enrollment_type||'?'})`,
+  `Arms: ${(t.arms||[]).map(a=>`[${a.type||''}] ${a.label}: ${short(a.description,700*L)}`).join(' | ')}`,
+  `Interventions: ${(t.interventions||[]).map(i=>`${i.name}: ${short(i.description,700*L)}`).join(' | ')}`,
+  `Ages: ${t.min_age||'?'} to ${t.max_age||'?'}; sex ${t.sex||'?'}`,
+  `Eligibility: ${short(t.eligibility,3000*L)}`,
+  long?`Primary outcomes: ${(t.primary_outcomes||[]).map(o=>o.measure+' ['+o.timeframe+']').join('; ')}`:'',
+  long?`Sponsor: ${t.sponsor}; countries: ${(t.countries||[]).join(', ')}; status ${t.status}`:''
+ ].filter(Boolean).join('\n');
+}
+let screening=false;
+$('#screenBtn').addEventListener('click',async()=>{
+ if(screening||!sample||!canWrite)return;
+ const todo=T.filter(t=>meets(t)&&!S[t.nct]).slice(0,15);
+ if(!todo.length){status('Every trial matching the current criteria has been screened.');return}
+ screening=true;$('#screenBtn').disabled=true;
+ status(`Claude is screening ${todo.length} trials… this usually takes under a minute.`);
+ const prompt=`${CRITERIA}
+
+Screen each trial below. Reply with only a JSON array, one object per trial, in this shape:
+{"nct":"NCT00000000","decision":"Yes"|"Needs a look"|"No","categories":[any of "Cardiometabolic","Pregnancy or postpartum","Food insecurity"],"criteria":{"Population":"met|unclear|not met: few words","Intervention":"…","Healthcare delivery":"…","Design":"…"},"reason":"one sentence"}
+
+${todo.map(t=>'=== TRIAL ===\n'+trialText(t,false)).join('\n\n')}`;
+ try{
+  const out=await sample.json(prompt,{modelTier:'default'});
+  const arr=Array.isArray(out)?out:[];
+  let n=0;
+  for(const o of arr){
+   const nct=String(o?.nct||'');if(!byId[nct])continue;
+   const dec=['Yes','Needs a look','No'].includes(o.decision)?o.decision:'Needs a look';
+   const doc={decision:dec,categories:Array.isArray(o.categories)?o.categories.map(String).slice(0,3):[],criteria:o.criteria&&typeof o.criteria==='object'?Object.fromEntries(Object.entries(o.criteria).slice(0,6).map(([k,v])=>[String(k),String(v)])):{},reason:String(o.reason||''),at:nowIso(),by:me};
+   S[nct]=doc;n++;
+   write('screen/'+nct,()=>db.doc('screen/'+nct).set(doc));
+  }
+  status(`Screened ${n} trials. ${T.filter(t=>meets(t)&&!S[t.nct]).length} matching trials left to screen.`);
+  renderList();funnel();
+ }catch(e){status(errMsg(e))}
+ screening=false;$('#screenBtn').disabled=false;
+});
+function errMsg(e){
+ return ({not_granted:'Claude was not allowed for this page.',rate_limited:'Claude is busy or your usage limit is reached; try again later.',invalid_json:'Claude’s reply could not be read; try again.',prompt_too_large:'Too much text for one request.',cancelled:'Stopped.'})[e?.code]||'Claude request failed ('+(e?.code||'error')+'). Try again.';
+}
+
+/* ---------------- extract view ---------------- */
+let cur=null,xBusy=false,xCtl=null,openData=null,batchCtl=null;
+const prio=t=>(R[t.nct]?.invite==='PI agreed'?4:0)+(decisionOf(t.nct)==='Yes'?2:0)+((t.papers||[]).length?1:0);
+function extractable(){
+ const q=$('#pq').value.trim().toLowerCase();
+ if(q)return T.filter(t=>t.rule_pass&&(t.nct.toLowerCase().includes(q)||(t.brief_title||'').toLowerCase().includes(q))).slice(0,40);
+ return T.filter(t=>R[t.nct]?.invite==='PI agreed'||decisionOf(t.nct)==='Yes'||E[t.nct]||t.nct===cur).sort((a,b)=>prio(b)-prio(a));
+}
+function renderPick(){
+ const L=extractable();
+ $('#pick').innerHTML=L.length?L.map(t=>{const e=E[t.nct];const st=e?.status==='approved'?'Approved':e?'Draft':'Not extracted';
+  return `<button data-n="${esc(t.nct)}" aria-pressed="${cur===t.nct}"><b>${esc(t.nct)}</b> · ${esc(st)}${R[t.nct]?.invite==='PI agreed'?' · PI agreed':''}${(t.papers||[]).length?` · ${t.papers.length} paper${t.papers.length>1?'s':''}`:''}<br><span class="note">${esc(short(t.brief_title,90))}</span></button>`}).join('')
+  :'<div class="empty">No trials yet. Screen trials on Find trials, or search above for any trial.</div>';
+}
+$('#pick').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b)return;cur=b.dataset.n;renderPick();loadSources(cur).then(renderX)});
+$('#pq').addEventListener('input',renderPick);
+
+/* Batch: extract several trials, one after another, on one click */
+$('#batchX').addEventListener('click',async()=>{
+ if(!sample||xBusy||!canWrite)return;
+ const queue=T.filter(t=>t.rule_pass&&!E[t.nct]&&(decisionOf(t.nct)==='Yes'||R[t.nct]?.invite==='PI agreed')).sort((a,b)=>prio(b)-prio(a)).slice(0,5);
+ if(!queue.length){$('#batchNote').textContent='Nothing waiting: no unextracted trials marked Yes or PI agreed. Screen more trials first.';return}
+ batchCtl=new AbortController();$('#batchX').disabled=true;$('#batchStop').hidden=false;
+ let done=0;
+ for(const t of queue){
+  if(batchCtl.signal.aborted)break;
+  $('#batchNote').textContent=`Extracting ${t.nct} (${done+1} of ${queue.length})…`;
+  $('#batchBar').style.width=Math.round(100*done/queue.length)+'%';
+  const ok=await extractOne(t.nct,batchCtl.signal);
+  if(ok!==true){$('#batchNote').textContent=`Stopped at ${t.nct}: ${ok}`;break}
+  done++;renderPick();funnel();
+ }
+ $('#batchBar').style.width=Math.round(100*done/queue.length)+'%';
+ if(done===queue.length)$('#batchNote').textContent=`Done: ${done} trial${done>1?'s':''} extracted. Review them under Extracted data.`;
+ $('#batchX').disabled=false;$('#batchStop').hidden=true;batchCtl=null;
+});
+$('#batchStop').addEventListener('click',()=>batchCtl?.abort());
+
+async function loadSources(n){
+ if(SRC[n])return;
+ SRC[n]={papers:[],uploads:[]};
+ const t=byId[n];
+ if(t?.rule_pass){try{SRC[n].papers=await fetch('papers/'+encodeURIComponent(n)+'.json').then(r=>r.ok?r.json():[])}catch{}}
+ if(db){try{const s=await db.doc('sources/'+n).get();if(s.exists)SRC[n].uploads=(s.data().uploads||[]).slice()}catch{}}
+}
+function sourceBlocks(n){
+ const t=byId[n],src=SRC[n]||{papers:[],uploads:[]};
+ const blocks=[{label:'REGISTRY '+n,text:trialText(t,true)}];
+ for(const u of src.uploads)blocks.push({label:'UPLOAD '+u.name,text:u.text});
+ for(const p of src.papers){
+  const body=p.full_text||p.abstract;if(!body)continue;
+  blocks.push({label:'PMID '+p.pmid,text:`${p.title} (${p.journal||''} ${p.year||''}; ${p.full_text?'full text':'abstract only'})\n${body}`});
+ }
+ let budget=200000;
+ return blocks.map(b=>{const tx=b.text.slice(0,Math.max(0,budget));budget-=tx.length;return {...b,text:tx}}).filter(b=>b.text);
+}
+function renderX(){
+ const n=cur,t=byId[n];if(!t)return;
+ const e=E[n],src=SRC[n]||{papers:[],uploads:[]};
+ const vals=e?.values||{},ai=e?.ai||{};
+ const srcList=[`<li>Registry record (${esc(n)})</li>`,...src.uploads.map(u=>`<li>Upload: ${esc(u.name)} (${Math.round(u.text.length/1000)}k characters)</li>`),
+  ...src.papers.map(p=>`<li>PMID ${esc(p.pmid)}: ${esc(short(p.title,90))} <span class="note">${p.full_text?'open-access full text':'abstract only'}</span></li>`)].join('');
+ const flags=e?checks(n,vals,ai):[];
+ let html=`<div class="card"><h2 style="font-size:24px">${esc(t.brief_title)}</h2>
+  <div class="meta"><a href="${ctLink(n)}">${esc(n)}</a><span>${esc(t.sponsor)}</span>${e?`<span>${e.status==='approved'?'Approved':'Draft'}</span>`:''}</div>
+  <p class="note" style="margin:10px 0 4px">Sources Claude will read</p><ul style="margin:0">${srcList}</ul>
+  <div class="bar" style="margin-top:12px">
+   <label class="ghost wr" style="display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:700">Add paper or protocol PDF<input type="file" id="pdf" accept="application/pdf" multiple hidden></label>
+   <button id="runX" class="wr" ${sample&&!xBusy?'':'disabled'}>${e?'Re-run extraction':'Extract with Claude'}</button>
+   <button class="ghost" id="stopX" ${xBusy?'':'hidden'}>Stop</button>
+  </div>
+  <p class="note wr">Paywalled papers: add the PDF here. Text is read in your browser; page numbers are kept.</p>
+ </div>`;
+ if(!e){$('#xpane').innerHTML=html+'<div class="empty">Not extracted yet.</div>';bindX();return}
+ html+=flags.length?`<div class="card"><b class="flag">Check these</b><ul>${flags.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div>`:'';
+ let lastS='';
+ for(const f of F){
+  if(f.s!==lastS){html+=`<h3 class="sec">${esc(f.s)}</h3>`;lastS=f.s}
+  const a=ai[f.k]||{},v=vals[f.k],edited=JSON.stringify(v??null)!==JSON.stringify(a.value??null);
+  let input;
+  if(f.t==='choice')input=`<select data-k="${f.k}"><option value="">Blank</option>${f.o.map(o=>`<option${v===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  else if(f.t==='multi')input=`<div>${f.o.map(o=>`<label style="display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0"><input type="checkbox" style="width:auto;min-height:0" data-k="${f.k}" value="${esc(o)}"${(v||[]).includes(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`;
+  else if(f.t==='number')input=`<input type="number" step="any" inputmode="decimal" data-k="${f.k}" value="${esc(v??'')}">`;
+  else if(f.t==='count')input=`<input type="text" list="countList" data-k="${f.k}" value="${esc(v??'')}">`;
+  else input=`<textarea data-k="${f.k}" rows="2" style="min-height:48px">${esc(v??'')}</textarea>`;
+  const ev=a.quote?`<div class="ev"><q>${esc(a.quote)}</q> — ${esc(a.source||'')}${a.page?', p. '+esc(a.page):''}${a.confidence?' · '+esc(a.confidence)+' confidence':''}${a.quote_found===false?' <span class="flag">quote not found in sources</span>':''}</div>`
+   :a.from==='registry'?'<div class="ev">From the registry record</div>':a.from==='code'?'<div class="ev">Derived by code</div>':'';
+  html+=`<div class="fld"><div class="lab">${esc(f.l)}${f.h?`<small>${esc(f.h)}</small>`:''}</div><div>${input}${ev}${edited?`<div class="edited">Edited (AI: ${esc(Array.isArray(a.value)?a.value.join(', '):a.value??'blank')})</div>`:''}</div></div>`;
+ }
+ const hist=(e.history||[]).slice(-8).reverse();
+ html+=`<div class="card" style="margin-top:18px"><div class="bar">
+   <button id="approve" class="wr">${e.status==='approved'?'Approved: undo':'Approve entry'}</button>
+   <span class="note" id="apprBy"></span></div>
+   ${hist.length?`<details><summary>Recent changes (${(e.history||[]).length})</summary><ul id="histList">${hist.map(h=>`<li>${esc(FK[h.k]?.l||h.k)}: ${esc(fmt(h.from))} → ${esc(fmt(h.to))} <span class="note" data-hby="${esc(h.by||'')}"></span> <span class="note">${esc(String(h.at).slice(0,16).replace('T',' '))}</span></li>`).join('')}</ul></details>`:''}
+   ${e.notes?`<p class="note">Claude’s notes: ${esc(e.notes)}</p>`:''}
+  </div>`;
+ html+='<datalist id="countList"><option value="not reported"><option value="excluded"></datalist>';
+ $('#xpane').innerHTML=html;bindX();
+ if(!canWrite)$('#xpane').querySelectorAll('[data-k]').forEach(el=>el.disabled=true);
+ if(e.status==='approved'&&e.approved_by)nameOf(e.approved_by).then(nm=>{const el=$('#apprBy');if(el)el.textContent=`by ${nm}, ${String(e.approved_at).slice(0,10)}`});
+ document.querySelectorAll('[data-hby]').forEach(async el=>{if(el.dataset.hby)el.textContent='by '+await nameOf(el.dataset.hby)});
+}
+const fmt=v=>Array.isArray(v)?v.join(', '):(v==null||v===''?'blank':String(v));
+function checks(n,v,ai){
+ const out=[],t=byId[n],num=k=>v[k]==null||v[k]===''?null:Number(v[k]);
+ const tot=num('n_randomized');
+ for(const k of ['n_t2d','n_fi','n_htn'])if(tot!=null&&num(k)!=null&&num(k)>tot)out.push(`${FK[k].l} (${num(k)}) is larger than the enrolled N (${tot}).`);
+ if(tot!=null&&num('n_analyzed')!=null&&num('n_analyzed')>tot)out.push('Analysed N is larger than enrolled N.');
+ if(tot!=null&&t.enrollment&&Math.abs(tot-t.enrollment)/t.enrollment>0.1)out.push(`Enrolled N (${tot}) differs from registry enrollment (${t.enrollment}) by more than 10%.`);
+ for(const f of F){const a=ai[f.k];if(a?.quote_found===false)out.push(`${f.l}: the quote was not found in the sources.`);if(a?.confidence==='low')out.push(`${f.l}: Claude marked this low confidence.`)}
+ const df=deriveFim(v);if(df&&v.fim_type&&df!==v.fim_type)out.push(`Primary FIM intervention is ${v.fim_type}, but the facts entered give ${df}.`);
+ const dc=deriveComp(v);if(dc&&v.comparator_cat&&dc!==v.comparator_cat)out.push(`Comparator category is “${v.comparator_cat}”, but the control arm entered gives “${dc}”.`);
+ return out;
+}
+function bindX(){
+ $('#pdf')?.addEventListener('change',onPdf);
+ $('#runX')?.addEventListener('click',async()=>{
+  if(xBusy)return;xCtl=new AbortController();
+  const n=cur,ok=await extractOne(n,xCtl.signal);
+  status(ok===true?`Extraction done for ${n}. Check the flagged fields, edit, then approve.`:ok);
+ });
+ $('#stopX')?.addEventListener('click',()=>xCtl?.abort());
+ $('#approve')?.addEventListener('click',toggleApprove);
+ $('#xpane').querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',onEdit));
+}
+function onEdit(e){
+ const k=e.target.dataset.k,n=cur,ent=E[n];if(!ent)return;
+ let val;
+ if(FK[k].t==='multi')val=[...$('#xpane').querySelectorAll(`input[data-k="${k}"]:checked`)].map(i=>i.value);
+ else if(FK[k].t==='number')val=e.target.value===''?null:Number(e.target.value);
+ else if(FK[k].t==='count'){const x=e.target.value.trim();val=x===''?null:/^[0-9.,\s]+$/.test(x)?Number(x.replace(/[,\s]/g,'')):x}
+ else val=e.target.value===''?null:e.target.value;
+ const prev=ent.values?.[k]??null;
+ if(JSON.stringify(prev)===JSON.stringify(val))return;
+ const values={...ent.values,[k]:val};
+ if(['food_form','who_selects','delivery','tailored'].includes(k)){const d=deriveFim(values);if(d)values.fim_type=d}
+ if(k==='control_receives'){const d=deriveComp(values);if(d)values.comparator_cat=d}
+ const history=(ent.history||[]).concat({k,from:prev,to:val,by:me,at:nowIso(),stage:'dashboard'}).slice(-300);
+ E[n]={...ent,values,history,status:ent.status==='approved'?'draft':ent.status};
+ const upd={values,history,status:E[n].status};
+ write('entries/'+n,()=>db.doc('entries/'+n).update(upd));
+ if(values.fim_type!==ent.values?.fim_type||values.comparator_cat!==ent.values?.comparator_cat||ent.status==='approved')renderX();
+}
+function toggleApprove(){
+ const n=cur,ent=E[n];if(!ent)return;
+ const on=ent.status!=='approved';
+ const upd=on?{status:'approved',approved_by:me,approved_at:nowIso()}:{status:'draft'};
+ E[n]={...ent,...upd};
+ write('entries/'+n,()=>db.doc('entries/'+n).update(upd));
+ renderX();funnel();
+}
+
+/* PDF text extraction in the browser */
+let pdfReady=null;
+function loadPdfJs(){
+ if(pdfReady)return pdfReady;
+ const add=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+ pdfReady=add('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js').then(()=>add('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'));
+ return pdfReady;
+}
+async function onPdf(e){
+ const files=[...e.target.files];if(!files.length)return;
+ const n=cur;
+ try{
+  status('Reading PDF…');await loadPdfJs();
+  for(const file of files){
+   const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),disableWorker:true}).promise;
+   let text='';
+   for(let p=1;p<=doc.numPages;p++){
+    const pg=await doc.getPage(p);const c=await pg.getTextContent();
+    text+=`\n[Page ${p}]\n`+c.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('');
+    status(`Reading ${file.name}: page ${p} of ${doc.numPages}`);
+   }
+   SRC[n].uploads=SRC[n].uploads.filter(u=>u.name!==file.name).concat({name:file.name,text:text.replace(/[ \t]+/g,' ').slice(0,120000)});
+  }
+  let total=0;const keep=[];
+  for(const u of SRC[n].uploads.slice().reverse()){if(total+u.text.length>200000)continue;total+=u.text.length;keep.unshift(u)}
+  SRC[n].uploads=keep;
+  write('sources/'+n,()=>db.doc('sources/'+n).set({uploads:keep,at:nowIso(),by:me}));
+  status(`Added ${files.length} PDF${files.length>1?'s':''}. Run the extraction to use ${files.length>1?'them':'it'}.`);
+  renderX();
+ }catch(err){status('Could not read that PDF. If it is a scanned image, it has no text to read.')}
+}
+
+/* Claude extraction */
+const norm=s=>String(s||'').toLowerCase().replace(/[‐-―]/g,'-').replace(/[^a-z0-9%.<>=≥≤-]+/g,' ').trim();
+/* Returns true on success, or a message saying why it stopped. */
+async function extractOne(n,signal){
+ const t=byId[n];if(!sample)return 'Claude is not available in this view.';if(xBusy)return 'Another extraction is running.';
+ if(!canWrite)return 'You have view-only access.';
+ await loadSources(n);
+ const blocks=sourceBlocks(n);
+ const fieldSpec=F.filter(f=>!f.derived&&!f.manual&&!REGISTRY_ONLY.has(f.k)).map(f=>`- ${f.k} (${f.l}${f.h?'; '+f.h:''}): ${f.t==='choice'?'one of '+JSON.stringify(f.o):f.t==='multi'?'array, any of '+JSON.stringify(f.o):f.t==='number'?'number (decimals allowed for %)':f.t==='count'?"integer, or the string 'not reported' or 'excluded'":'short text'}`).join('\n');
+ const prompt=`You extract study-design data for the IMPACT-FIM Food is Medicine consortium from a trial's registry record and papers.
+
+Rules:
+- Use only the sources below. If a value is not stated, use null. Never guess or calculate unless the field says so.
+- For every non-null value give a verbatim quote (max 40 words) copied exactly from the source, the source label (e.g. "PMID 123456", "REGISTRY ${n}", "UPLOAD file.pdf") and the page if the text shows [Page n].
+- If paper and registry disagree, prefer the published paper for results and the protocol for design, and say so in notes.
+- Population focus is "Yes" only when an inclusion criterion requires that condition. Criteria measure: copy the threshold or how it was ascertained (e.g. "A1c ≥ 8%", "USDA 2-item", "EHR data").
+- Subgroup sample sizes: the number of participants with that condition at baseline; 'excluded' if eligibility excluded them; 'not reported' if not given.
+- Dose: one row per FIM arm (dose1_ for the main arm, dose2_ only if a second FIM arm exists). Amount is a number and unit says what it counts.
+- Co-interventions and outcome categories: tick every one that applies; outcomes_all covers primary and secondary outcomes.
+- Enrolled/randomised N is the number randomised (or enrolled if not randomised); analysed N is the number in the primary analysis.
+- Participants: baseline values for the whole sample (or per arm in the text fields). Percentages as numbers, e.g. 61.5.
+- Results: copy numbers exactly as reported with units, CI and p-values; 'No results yet' if no results paper exists.
+- Risk of bias: judge each domain of RoB 2 (randomised) or ROBINS-I (non-randomised) from the paper only, and give the reason in rob_notes. Use null if there is no results paper.
+- Reporting: PMID, DOI and journal of the main results paper.
+- confidence: "high" if stated directly, "medium" if inferred from clear wording, "low" if uncertain.
+
+Fields:
+${fieldSpec}
+
+Reply with only JSON in this shape:
+{"fields":{"<key>":{"value":<value or null>,"quote":"…","source":"…","page":<number or null>,"confidence":"high|medium|low"}},"notes":"anything uncertain or conflicting, max 3 sentences"}
+
+SOURCES
+${blocks.map(b=>`<<< ${b.label} >>>\n${b.text}`).join('\n\n')}`;
+ xBusy=true;
+ if(cur===n&&view()==='extract')renderX();
+ status(`Claude is reading ${blocks.length} source${blocks.length>1?'s':''} for ${n}… this can take one to two minutes.`);
+ let result=true;
+ try{
+  const out=await sample.json(prompt,{modelTier:'complex',signal});
+  const got=out&&typeof out==='object'&&out.fields&&typeof out.fields==='object'?out.fields:{};
+  const all=norm(blocks.map(b=>b.text).join(' '));
+  const ai={},values={};
+  const pre=prefill(t);
+  for(const [k,v] of Object.entries(pre)){if(v!=null){ai[k]={value:v,from:'registry'};values[k]=v}}
+  for(const f of F){
+   if(f.derived||f.manual||REGISTRY_ONLY.has(f.k))continue;
+   const g=got[f.k];if(!g||typeof g!=='object')continue;
+   let val=g.value;
+   if(val==null||val===''){continue}
+   if(f.t==='choice'&&!f.o.includes(val))val=f.o.find(o=>o.toLowerCase()===String(val).toLowerCase())??null;
+   if(f.t==='multi')val=(Array.isArray(val)?val:[val]).map(String).filter(x=>f.o.includes(x));
+   if(f.t==='number'){val=Number(String(val).replace(/[^0-9.]/g,''));if(!Number.isFinite(val))val=null}
+   if(f.t==='count'){const sv=String(val).toLowerCase();val=/excluded/.test(sv)?'excluded':/not reported|not stated/.test(sv)?'not reported':Number(sv.replace(/[^0-9.]/g,''));if(val===''||Number.isNaN(val))val=null}
+   if(f.t==='text')val=String(val);
+   if(val==null)continue;
+   const quote=String(g.quote||'').slice(0,400);
+   ai[f.k]={value:val,quote,source:String(g.source||''),page:g.page??null,confidence:['high','medium','low'].includes(g.confidence)?g.confidence:null,quote_found:quote?all.includes(norm(quote).slice(0,120)):null,from:'claude'};
+   values[f.k]=val;
+  }
+  const fim=deriveFim(values);if(fim){ai.fim_type={value:fim,from:'code'};values.fim_type=fim}
+  const cc=deriveComp(values);if(cc){ai.comparator_cat={value:cc,from:'code'};values.comparator_cat=cc}
+  const prev=E[n];
+  for(const f of F)if(f.manual&&prev?.values?.[f.k]!=null){values[f.k]=prev.values[f.k];ai[f.k]={value:prev.values[f.k],from:'team'}}
+  const doc={nct:n,title:t.brief_title,ai,values,ai_at:nowIso(),ai_by:me,status:'draft',notes:String(out?.notes||'').slice(0,800),
+   sources:blocks.map(b=>b.label),history:(prev?.history||[]).concat({k:'*',from:null,to:'AI extraction',by:me,at:nowIso(),stage:'ai'}).slice(-300)};
+  E[n]=doc;
+  await write('entries/'+n,()=>db.doc('entries/'+n).set(doc));
+  status('',false);
+ }catch(e){result=errMsg(e)}
+ xBusy=false;if(cur===n&&view()==='extract')renderX();renderPick();funnel();
+ return result;
+}
+
+/* ---------------- extracted data (read-only view for everyone signed in) ---------------- */
+function renderData(){
+ const q=$('#dq').value.trim().toLowerCase(),st=$('#dflt').value;
+ const rows=Object.entries(E).map(([n,e])=>({n,e,t:byId[n]})).filter(({n,e,t})=>(!st||e.status===st)&&(!q||(n+' '+(e.title||'')+' '+(t?.sponsor||'')).toLowerCase().includes(q)))
+  .sort((a,b)=>String(b.e.ai_at||'').localeCompare(String(a.e.ai_at||'')));
+ const total=Object.keys(E).length;
+ $('#dataNote').textContent=!db?'Sign in to claude.ai to see extracted data.':`${rows.length} of ${total} extracted trial${total===1?'':'s'}. Select a row to see every field with its evidence.`;
+ $('#dataTable').innerHTML=rows.length?`<table class="stack"><thead><tr><th>Trial</th><th>FIM type</th><th>Comparator</th><th>Enrolled N</th><th>Population focus</th><th>Status</th><th>Extracted</th></tr></thead><tbody>${rows.map(({n,e})=>{
+  const v=e.values||{},foci=FOCI.filter(([c])=>v['focus_'+c]==='Yes').map(([,l])=>l.split(' /')[0]).join(', ');
+  return `<tr class="click" data-d="${esc(n)}" tabindex="0"><td><b>${esc(n)}</b><br>${esc(short(e.title,70))}</td><td>${esc(v.fim_type||'')}</td><td>${esc(v.comparator_cat||'')}</td><td>${esc(v.n_randomized??'')}</td><td>${esc(foci)}</td><td><span class="chip ${e.status==='approved'?'Yes':'Look'}">${e.status==='approved'?'Approved':'Draft'}</span></td><td>${esc(String(e.ai_at||'').slice(0,10))}</td></tr>`}).join('')}</tbody></table>`
+  :`<div class="empty">${total?'No entries match.':'Nothing extracted yet.'}</div>`;
+ if(openData&&E[openData])renderDetail(openData);else $('#dataDetail').innerHTML='';
+}
+function renderDetail(n){
+ const e=E[n],t=byId[n]||{},v=e.values||{},ai=e.ai||{};
+ let html=`<div class="card" style="margin-top:16px" id="detail"><div class="bar" style="justify-content:space-between"><h2 style="font-size:24px">${esc(t.brief_title||e.title)}</h2><button class="ghost" id="closeD">Close</button></div>
+  <div class="meta"><a href="${ctLink(n)}">${esc(n)}</a><span>${esc(t.sponsor||'')}</span><span>${e.status==='approved'?'Approved':'Draft'}</span><span>Extracted ${esc(String(e.ai_at||'').slice(0,10))} <span data-hby="${esc(e.ai_by||'')}"></span></span></div>
+  <p class="note">Sources read: ${esc((e.sources||[]).join(' · '))}</p>
+  ${e.notes?`<p><b>Claude’s notes:</b> ${esc(e.notes)}</p>`:''}`;
+ const flags=checks(n,v,ai);
+ if(flags.length)html+=`<p class="flag">Check: ${esc(flags.join(' '))}</p>`;
+ let lastS='';
+ for(const f of F){
+  if(f.s!==lastS){html+=`${lastS?'</div>':''}<h3 class="sec">${esc(f.s)}</h3><div class="dl">`;lastS=f.s}
+  const a=ai[f.k]||{},val=v[f.k],edited=JSON.stringify(val??null)!==JSON.stringify(a.value??null);
+  html+=`<div>${esc(f.l)}</div><div>${val==null||val===''||(Array.isArray(val)&&!val.length)?'<span class="note">Blank</span>':esc(fmt(val))}${edited?` <span class="edited">edited (AI: ${esc(fmt(a.value))})</span>`:''}
+   ${a.quote?`<div class="ev"><q>${esc(a.quote)}</q> — ${esc(a.source||'')}${a.page?', p. '+esc(a.page):''}${a.confidence?' · '+esc(a.confidence):''}${a.quote_found===false?' <span class="flag">quote not found</span>':''}</div>`:a.from==='registry'?'<div class="ev">From the registry record</div>':a.from==='code'?'<div class="ev">Derived by code</div>':''}</div>`;
+ }
+ html+=`</div><div class="bar wr" style="margin-top:14px"><button data-edit="${esc(n)}">Edit this entry</button></div></div>`;
+ $('#dataDetail').innerHTML=html;
+ document.querySelectorAll('#dataDetail [data-hby]').forEach(async el=>{if(el.dataset.hby)el.textContent='by '+await nameOf(el.dataset.hby)});
+}
+$('#dataTable').addEventListener('click',e=>{const r=e.target.closest('tr[data-d]');if(!r)return;openData=r.dataset.d;renderDetail(openData);$('#detail')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+$('#dataTable').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-d]'))e.target.click()});
+$('#dataDetail').addEventListener('click',e=>{
+ if(e.target.id==='closeD'){openData=null;$('#dataDetail').innerHTML='';return}
+ const b=e.target.closest('button[data-edit]');if(b){cur=b.dataset.edit;location.hash='extract';loadSources(cur).then(()=>{renderPick();renderX()})}
+});
+$('#dq').addEventListener('input',renderData);$('#dflt').addEventListener('change',renderData);
+
+/* ---------------- shared sheet ---------------- */
+/* Every extracted trial is in the sheet unless a team member removed it (sheet/<NCT> {removed:true}). */
+const LONG=new Set(['race_eth','income','attrition_arms','adherence','result_primary','effect_est','result_secondary','harms','food_value','program_cost','cost_detail','rob_notes','coi','recruitment','study_title','population','fim_strategy','comparator_detail','primary_outcomes','secondary_outcomes','n_notes','crit_other','setting','funding','dose1_unit','dose2_unit','outcomes_all','primary_cat','co_food','co_service']);
+const COLS=[{k:'nct',l:'NCT ID'},{k:'_status',l:'Entry status'},...F.map(f=>({k:f.k,l:f.l})),{k:'_extracted',l:'Extracted on'},{k:'_approved',l:'Approved on'},{k:'_notes',l:'Claude notes'}];
+function rowVals(n,e){
+ const t=byId[n],pre=t?prefill(t):{},v=e.values||{},o={};
+ for(const c of COLS){
+  let x=c.k==='nct'?n:c.k==='_status'?(e.status==='approved'?'Approved':'Draft'):c.k==='_extracted'?String(e.ai_at||'').slice(0,10):c.k==='_approved'?String(e.approved_at||'').slice(0,10):c.k==='_notes'?e.notes:(v[c.k]??(REGISTRY_ONLY.has(c.k)||!(c.k in v)?pre[c.k]:null));
+  if(Array.isArray(x))x=x.join('; ');
+  o[c.k]=x??'';
+ }
+ return o;
+}
+const inSheet=n=>!SH[n]?.removed;
+function sheetRows(all){
+ const st=$('#sflt').value,q=all?'':$('#sq').value.trim().toLowerCase();
+ return Object.entries(E).filter(([n,e])=>inSheet(n)&&(!st||e.status===st)).map(([n,e])=>({n,e,v:rowVals(n,e)}))
+  .filter(r=>!q||Object.values(r.v).join(' ').toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n));
+}
+function csv(){
+ const rows=sheetRows(true);
+ const cell=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ return {rows,text:[COLS.map(c=>cell(c.l)).join(','),...rows.map(r=>COLS.map(c=>cell(r.v[c.k])).join(','))].join('\n')};
+}
+let confirmRm=null;
+function renderExport(){
+ const rows=sheetRows(false),all=sheetRows(true);
+ const removed=Object.entries(SH).filter(([n,d])=>d.removed&&E[n]);
+ $('#expNote').textContent=!db?'Sign in to claude.ai to see the shared sheet.':`${all.length} stud${all.length===1?'y':'ies'} in the sheet${rows.length!==all.length?`, ${rows.length} shown`:''}; ${COLS.length} columns. Downloads include every study in the sheet${$('#sflt').value?' that is approved':''}.`;
+ $('#expTable').innerHTML=rows.length?`<table><thead><tr>${COLS.map(c=>`<th>${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${rows.map(({n,v})=>`<tr>${COLS.map((c,i)=>i===0
+   ?`<td><a href="${ctLink(n)}">${esc(n)}</a><div class="bar wr" style="margin:4px 0 0;gap:4px">${confirmRm===n?`<button class="danger" data-rm="${esc(n)}" data-ok="1">Confirm remove</button><button class="ghost" data-rmc="1">Cancel</button>`:`<button class="ghost" data-rm="${esc(n)}">Remove</button>`}</div></td>`
+   :`<td${LONG.has(c.k)?' class="long"':''}>${esc(short(v[c.k],260))}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+  :`<div class="empty">${Object.keys(E).length?'No studies in the sheet match.':'Nothing extracted yet. Extract a trial and it appears here.'}</div>`;
+ $('#removedBox').hidden=!removed.length;
+ $('#removedSum').textContent=`Removed from the sheet (${removed.length})`;
+ $('#removedList').innerHTML=removed.map(([n,d])=>`<div class="bar" style="margin:6px 0"><b>${esc(n)}</b><span class="note">${esc(short(E[n]?.title,80))} · removed ${esc(String(d.at||'').slice(0,10))} <span data-hby="${esc(d.by||'')}"></span></span><button class="ghost wr" data-restore="${esc(n)}">Put back</button></div>`).join('');
+ document.querySelectorAll('#removedList [data-hby]').forEach(async el=>{if(el.dataset.hby)el.textContent='by '+await nameOf(el.dataset.hby)});
+}
+$('#expTable').addEventListener('click',e=>{
+ if(e.target.closest('[data-rmc]')){confirmRm=null;renderExport();return}
+ const b=e.target.closest('button[data-rm]');if(!b)return;
+ const n=b.dataset.rm;
+ if(!b.dataset.ok){confirmRm=n;renderExport();return}
+ if(!canWrite){status('You have view-only access.');return}
+ confirmRm=null;const doc={removed:true,by:me,at:nowIso()};SH[n]=doc;renderExport();
+ write('sheet/'+n,()=>db.doc('sheet/'+n).set(doc));
+ status(n+' removed from the sheet. Use “Put back” below to undo.');
+});
+$('#removedList').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-restore]');if(!b)return;
+ const n=b.dataset.restore;if(!canWrite){status('You have view-only access.');return}
+ const doc={removed:false,by:me,at:nowIso()};SH[n]=doc;renderExport();
+ write('sheet/'+n,()=>db.doc('sheet/'+n).set(doc));status('',false);
+});
+$('#sq').addEventListener('input',renderExport);$('#sflt').addEventListener('change',renderExport);
+
+/* Minimal .xlsx writer (no library): inline strings, numbers, stored zip. */
+function xlsx(sheets){
+ const X=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+ const colName=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+ const sheetXml=({rows,widths,head=1,fx=1,marks=false,filter=true})=>{const W=Math.max(1,...rows.map(r=>r.length));return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="${fx}" ySplit="${head}" topLeftCell="${colName(fx)}${head+1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=colName(ci)+(ri+1),st=ri<head?' s="1"':marks&&v==='x'?' s="2"':'';
+   if(v===''||v==null)return '';
+   if(typeof v==='number'&&isFinite(v))return `<c r="${ref}"${st}><v>${v}</v></c>`;
+   return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${X(v)}</t></is></c>`}).join('')}</row>`).join('')}</sheetData>${filter&&rows.length>head?`<autoFilter ref="A${head}:${colName(W-1)}${rows.length}"/>`:''}</worksheet>`};
+ const files={
+  '[Content_Types].xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`,
+  '_rels/.rels':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+  'xl/workbook.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sh,i)=>`<sheet name="${X(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`,
+  'xl/_rels/workbook.xml.rels':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+  'xl/styles.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B1F4B"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7C6D9"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`
+ };
+ sheets.forEach((sh,i)=>files[`xl/worksheets/sheet${i+1}.xml`]=sheetXml(sh));
+ return zip(files);
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){
+ const enc=new TextEncoder(),parts=[],central=[];let off=0;
+ const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+ for(const [name,txt] of Object.entries(files)){
+  const nb=enc.encode(name),data=enc.encode(txt),crc=crc32(data);
+  const head=[...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0)];
+  const local=new Uint8Array([...u32(0x04034b50),...head]);
+  parts.push(local,nb,data);
+  central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...head,...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+  off+=local.length+nb.length+data.length;
+ }
+ const csize=central.reduce((a,b)=>a+b.length,0),n=Object.keys(files).length;
+ const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(n),...u16(n),...u32(csize),...u32(off),...u16(0)]);
+ return new Blob([...parts,...central,end]);
+}
+/* Sheets laid out like Phase_1_key.xlsx (same column names, x marks). */
+const KEY_OUT=['anthropometrics','biomarker','blood glucose','blood pressure','clinical outcome-infant','clinical outcome-maternal','diet ','financial hardship','food security','hbA1c','health behavior','healthcare utilization','Lipid panel','mental health','micronutrients','miscellenous-glycaemic control ','mortality','non-cardiometabolic labs','patient experience','physical fitness','psychosocial ','QoL'];
+function keySheets(rows){
+ const X=b=>b?'x':'';
+ const val=r=>r.e.values||{};
+ const id=r=>{const v=val(r);return [v.study_id||r.n,r.v.pi||'',v.study_label||r.v.study_title||r.n]};
+ const fimLabel=v=>{if(v.fim_type!=='Multiple')return v.fim_type||'';const k=(v.co_food||[]).filter(x=>['MTM','MTG','PRx','HG'].includes(x));return k.length>1?'Multiple - '+k.join(' or '):'Multiple'};
+ const otherFood=v=>v.other_food||(v.co_food||[]).filter(x=>x!==v.fim_type&&x!=='Other').join('; ');
+ const primary=v=>(v.primary_cat||[]).map(x=>x==='other'?`other (${v.primary_other||''})`:x).join('; ')||v.primary_outcomes||'';
+ const yes=(v,k)=>v[k]==='Yes';
+ const t1H=['Study ID','PI','Study','Location','Completed','study_allocation','Study Design','Study Population','Study/Trial sample size','T2D population focus','T2D criteria measure','FI population focus','FI criteria measure','HTN population focus','HTN criteria measure','HF population focus','HF criteria measure','Pregnancy population focus','Medicaid population focus','Obesity population focus','Obesity criteria measure','Other population focus','Other populations details','Primary FIM intervention','Other food components','Comparator category','Comparator detail','Primary outcome(s)','NCT ID'];
+ const t1=rows.map(r=>{const v=val(r),w=r.v;return [...id(r),w.location,w.completed,w.allocation,w.design,w.population,w.n_randomized,
+  X(yes(v,'focus_t2d')),w.crit_t2d,X(yes(v,'focus_fi')),w.crit_fi,X(yes(v,'focus_htn')),w.crit_htn,X(yes(v,'focus_hf')),w.crit_hf,X(yes(v,'focus_preg')),X(yes(v,'focus_medicaid')),X(yes(v,'focus_obesity')),w.crit_obesity,X(yes(v,'focus_other')),w.crit_other,
+  fimLabel(v),otherFood(v),w.comparator_cat,w.comparator_detail,primary(v),r.n]});
+ const spH=['Study ID','PI','Study','Status','Study/Trial sample size','T2D population focus','FI population focus','HTN population focus','Other-broad cardiometabolic inclusion criteria','sample size-T2D ','sample size-FI','sample size-HTN','notes on sample size','NCT ID'];
+ const sp=rows.map(r=>{const v=val(r),w=r.v,c=k=>v[k]??'not reported';return [...id(r),w.pub_status,w.n_randomized,X(yes(v,'focus_t2d')),X(yes(v,'focus_fi')),X(yes(v,'focus_htn')),X(yes(v,'other_cm')),c('n_t2d'),c('n_fi'),c('n_htn'),w.n_notes,r.n]});
+ const idH=['study_id','PI','Study','Primary FIM strategy'];
+ const popH=['T2D','FI','HTN','HF','Pregnancy','Medicaid','Obesity','Other'],popK=['t2d','fi','htn','hf','preg','medicaid','obesity','other'];
+ const coH=[...FOOD_CO,...EDU_CO,...SERV_CO];
+ const hm=rows.map(r=>{const v=val(r);return {id:[...id(r),fimLabel(v)],pop:popK.map(k=>X(yes(v,'focus_'+k))),co:[...FOOD_CO.map(x=>X((v.co_food||[]).includes(x))),...EDU_CO.map(x=>X((v.co_edu||[]).includes(x))),...SERV_CO.map(x=>X((v.co_service||[]).includes(x)))],out:OUTCOMES.map(x=>X((v.outcomes_all||[]).includes(x)))}});
+ const grp=(parts)=>parts.flatMap(([label,n])=>[label,...Array(n-1).fill('')]);
+ const hmSheet=(name,parts,pick)=>({name,head:2,fx:4,marks:true,rows:[grp([['IMPACT-FIM study',4],...parts.map(p=>[p[0],p[1].length])]),[...idH,...parts.flatMap(p=>p[1])],...hm.map(h=>[...h.id,...pick(h)])],widths:[14,16,30,22,...parts.flatMap(p=>p[1].map(x=>Math.max(6,Math.min(22,x.length+2))))]});
+ const P=['Key / Focus population(s)',popH],FC=['Food co-interventions',FOOD_CO],EC=['Education co-interventions',EDU_CO],SC=['Service co-interventions',SERV_CO],OC=['Cardiometabolic risk factors and other clinical outcomes',KEY_OUT];
+ const doseH=['Study','Amount','Unit','Frequency','Duration ','Adjusted for Household','Supplemental food','NCT ID'];
+ const doses=rows.flatMap(r=>{const v=val(r);return [1,2].filter(i=>v[`dose${i}_type`]||v[`dose${i}_amount`]!=null).map(i=>({r,type:v[`dose${i}_type`]||(i===1?v.fim_type:''),row:[id(r)[2]+(v[`dose${i}_arm`]?` – ${v[`dose${i}_arm`]}`:''),v[`dose${i}_amount`]??'',v[`dose${i}_unit`]||'',v[`dose${i}_freq`]||'',v[`dose${i}_duration`]||'',X(yes(v,`dose${i}_household`)),X(yes(v,`dose${i}_supp`)),r.n]}))});
+ const doseSheet=(name,title,types)=>{const d=doses.filter(x=>types.includes(x.type)),refs=[...new Set(d.map(x=>x.r))];
+  return {name,head:2,fx:1,filter:false,rows:[[title],doseH,...(d.length?d.map(x=>x.row):[['NA']]),[],['References'],...refs.map(r=>[...id(r),fimLabel(val(r))])],widths:[34,10,44,14,14,12,12,14]}};
+ return [
+  {name:'Table 1',rows:[t1H,...t1],widths:t1H.map((h,i)=>[3,7,22,24,26,27].includes(i)?40:i===2?26:Math.max(10,Math.min(24,h.length+2))),fx:3},
+  {name:'Sample by Pop',head:2,fx:3,rows:[grp([['IMPACT-FIM studies',5],['Key / Focus population(s)',9]]),spH,...sp],widths:[14,16,30,12,12,10,10,10,14,12,12,12,50,14]},
+  hmSheet('Heatmap_Combined',[P,FC,EC,SC,OC],h=>[...h.pop,...h.co,...h.out]),
+  hmSheet('Heatmap_Population',[P],h=>h.pop),
+  hmSheet('Heatmap_CoInterventions',[FC,EC,SC],h=>h.co),
+  hmSheet('Heatmap_Outcomes',[OC],h=>h.out),
+  doseSheet('Dose_MTM','Medically Tailored Meals',['MTM']),
+  doseSheet('Dose_MTG+HG','Medically Tailored Groceries ',['MTG','HG']),
+  doseSheet('Dose_PRx','Produce Prescriptions ',['PRx']),
+  doseSheet('Dose-HG','Healthy Groceries',['HG'])];
+}
+function workbook(){
+ const rows=sheetRows(true);
+ const num=new Set(F.filter(f=>f.t==='number'||f.t==='count').map(f=>f.k));
+ const data=[COLS.map(c=>c.l),...rows.map(r=>COLS.map(c=>num.has(c.k)&&r.v[c.k]!==''&&isFinite(+r.v[c.k])?+r.v[c.k]:r.v[c.k]))];
+ const widths=COLS.map(c=>c.k==='nct'?14:LONG.has(c.k)?50:Math.min(30,Math.max(12,c.l.length+2)));
+ const removed=Object.entries(SH).filter(([n,d])=>d.removed&&E[n]);
+ const rem=[['NCT ID','Title','Removed on'],...removed.map(([n,d])=>[n,E[n]?.title||'',String(d.at||'').slice(0,10)])];
+ const guide=[['Column','Section','Description','Filled by'],...F.map(f=>[f.l,f.s,f.h||'',f.manual?'Team':REGISTRY_ONLY.has(f.k)?'Registry (code)':f.derived?'Derived by code':'Claude, checked by the team'])];
+ return xlsx([...keySheets(rows),{name:'All fields',rows:data,widths},{name:'Field guide',rows:guide,widths:[40,24,70,26]},{name:'Removed',rows:rem,widths:[14,70,14]}]);
+}
+$('#dlXlsx').addEventListener('click',async()=>{
+ if(!sheetRows(true).length){$('#expNote').textContent='The sheet is empty.';return}
+ try{await downloads.save({filename:`impact-fim-extraction-sheet-${today()}.xlsx`,data:workbook()})}catch(e){$('#expNote').textContent=e?.code==='declined'?'Download cancelled.':'Download was not completed.'}
+});
+$('#copyCsv').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv().text);$('#expNote').textContent='CSV copied.'}catch{$('#expNote').textContent='Copy was blocked by the browser.'}});
+$('#dlCsv').addEventListener('click',async()=>{try{await downloads.save({filename:`impact-fim-extraction-sheet-${today()}.csv`,data:csv().text})}catch{$('#expNote').textContent='Download was not completed.'}});
+
+/* ---------------- routing ---------------- */
+const VIEWS=['find','extract','data','export','about'];
+const view=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'find'};
+function render(){
+ const v=view();
+ for(const x of VIEWS)$('#v-'+x).hidden=x!==v;
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ funnel();
+ if(v==='find')renderList();
+ if(v==='extract'){renderPick();if(cur)renderX()}
+ if(v==='data')renderData();
+ if(v==='export')renderExport();
+}
+addEventListener('hashchange',render);
+loadData();
+initClaude();
+}
+</script>
+</body>
+</html>
